@@ -2,6 +2,22 @@
 local _, NS = ...
 NS.PatchNotesData = {
     deDE = {
+        { version = "1.8.6", date = "30.11.2026", sections = {
+                { title = "Questliste", items = {
+                    "**Nach Zone gruppieren** zeigt die aktuelle Zone zuerst. **−** klappt alle sichtbaren Zonen ein, **+** klappt sie wieder aus. Unter **Hoher Kontrast** stellst du die Deckkraft hinter Questtexten und Zonenüberschriften ein.",
+                    "Die Questliste nutzt auf Forever die native Suche und Scrollleiste. Im Transparenzmodus bleiben Suche, Filter und Zonenschalter nach dem Überfahren noch zwei Sekunden sichtbar, genau wie das Auge. Questziele tragen das Kompasssymbol des Masterbuttons.",
+                    "Die Questliste heißt **Next!**. Das Zahnrad sitzt neben dem Auge, und **Feedback** findest du in den Optionen.",
+                    "Die **Questliste** zählt Mobs in der aktuellen Zone und bekannte Mobs außerhalb getrennt. Im Tooltip stehen die Namen der entfernten Mobs. Sind keine Mobs bekannt, erscheint ein roter Hinweis.",
+                }},
+                { title = "Einführung", items = {
+                    "**Next! Intro** beginnt beim ersten Start und über **/qt intro** mit einer kurzen Abfrage. Wähle **Ja, zeig’s mir**, um Mrrml zu treffen.",
+                    "Nach Mrrmls Übungsquest kannst du einen **Raid-Marker** oder auf unterstützten Clients einen **Ping** an dir selbst ausprobieren. Deine Wahl gilt danach für den Masterbutton und die Questliste.",
+                    "Mrrml räumt den Übungsmarker am Ende des Intros wieder auf.",
+                }},
+                { title = "Optionen", items = {
+                    "Neue und geänderte Einstellungen leuchten in WoW Forever mit **NEW** auf. Auch neben **Next** in der Addon-Liste erscheint der Hinweis, bis du die Änderungen gesehen hast.",
+                }},
+            }},
         { version = "1.8.5", date = "28.11.2026", sections = {
                 { title = "Einführung", items = {
                     "**Next Intro:** Mrrml hilft neuen Spielern beim Einstieg in Next. Öffne das Intro unter **Next > Allgemein > Einführung > Starten** in den Addon-Optionen oder mit **/qt intro**.",
@@ -328,6 +344,22 @@ NS.PatchNotesData = {
             }},
     },
     enUS = {
+        { version = "1.8.6", date = "Nov 30, 2026", sections = {
+                { title = "Quest tracker", items = {
+                    "**Group by zone** puts your current zone first. Use **−** to collapse all visible zones and **+** to expand them. Under **High contrast**, adjust the opacity behind quest text and zone headings.",
+                    "On Forever, the quest tracker uses the native search box and scrollbar. In transparency mode, search, filter and zone controls stay visible for two seconds after you move away, just like the eye icon. Quest targets use the master button’s compass.",
+                    "The quest list is titled **Next!**. Settings are next to the eye icon, and **Feedback** is in the options.",
+                    "The **quest list** counts mobs in the current zone and known mobs elsewhere separately. Hover over the quest to see the names of mobs outside the zone. A red warning appears when no mobs are known.",
+                }},
+                { title = "Getting started", items = {
+                    "**Next! Intro** asks whether you want a quick tour on first launch and when you type **/qt intro**. Choose **Yes, show me** to meet Mrrml.",
+                    "After Mrrml’s practice quest, try a **Raid Marker** or, on supported clients, a **Ping** on yourself. Your choice applies to the master button and quest list.",
+                    "Mrrml removes the practice marker at the end of the intro.",
+                }},
+                { title = "Options", items = {
+                    "New and changed options in WoW Forever glow with a **NEW** label. The AddOns list also highlights **Next** until you’ve seen the changes.",
+                }},
+            }},
         { version = "1.8.5", date = "Nov 28, 2026", sections = {
                 { title = "Getting started", items = {
                     "**Next Intro:** Mrrml helps new players get started with Next. In the addon options, go to **Next > General > Introduction > Start**, or type **/qt intro**.",
@@ -654,6 +686,22 @@ NS.PatchNotesData = {
             }},
     },
     esES = {
+        { version = "1.8.6", date = "30 de noviembre de 2026", sections = {
+                { title = "Lista de misiones", items = {
+                    "**Agrupar por zona** muestra primero tu zona actual. Usa **−** para contraer todas las zonas visibles y **+** para expandirlas. En **Alto contraste**, ajusta la opacidad del fondo del texto de las misiones y de las zonas.",
+                    "En Forever, el buscador y la barra de desplazamiento son nativos. En modo transparente, la búsqueda, el filtro y el control de zonas siguen visibles dos segundos al alejar el cursor, igual que el icono del ojo. Los objetivos usan la brújula del botón principal.",
+                    "La lista de misiones se llama **Next!**. Los ajustes están junto al icono del ojo y **Comentarios** está en las opciones.",
+                    "La **lista de misiones** cuenta por separado los enemigos de la zona actual y los conocidos de otras zonas. Pasa el cursor sobre la misión para ver los nombres de los enemigos de fuera. Si no se conoce ninguno, aparece un aviso rojo.",
+                }},
+                { title = "Primeros pasos", items = {
+                    "**Intro de Next!** te pregunta si quieres un recorrido breve al iniciar por primera vez o al escribir **/qt intro**. Elige **Sí, enséñame** para conocer a Mrrml.",
+                    "Después de la misión de práctica de Mrrml, prueba un **marcador de banda** o, en clientes compatibles, una **señal** sobre ti. Tu elección se aplica al botón principal y a la lista de misiones.",
+                    "Mrrml retira el marcador de práctica al final de la introducción.",
+                }},
+                { title = "Opciones", items = {
+                    "Las opciones nuevas o modificadas de WoW Forever llevan un aviso luminoso **NEW**. También aparece junto a **Next** en la lista de addons hasta que veas los cambios.",
+                }},
+            }},
         { version = "1.8.5", date = "28 de noviembre de 2026", sections = {
                 { title = "Primeros pasos", items = {
                     "**Intro de Next:** Mrrml ayuda a los nuevos jugadores a empezar con Next. Abre **Next > General > Introducción > Iniciar** en las opciones de addons o escribe **/qt intro**.",
@@ -980,6 +1028,22 @@ NS.PatchNotesData = {
             }},
     },
     frFR = {
+        { version = "1.8.6", date = "30 novembre 2026", sections = {
+                { title = "Suivi des quêtes", items = {
+                    "**Grouper par zone** place la zone actuelle en premier. **−** replie les zones visibles et **+** les déplie. Sous **Contraste élevé**, règle l’opacité du fond des quêtes et des titres de zone.",
+                    "Sur Forever, la recherche et la barre de défilement sont natives. En mode transparent, la recherche, le filtre et le bouton des zones restent visibles deux secondes après le survol, comme l’icône en forme d’œil. Les cibles utilisent la boussole du bouton principal.",
+                    "La liste des quêtes s’appelle **Next!**. Les réglages se trouvent à côté de l’œil et les **Avis** dans les options.",
+                    "La **liste des quêtes** compte séparément les monstres de la zone actuelle et les monstres connus ailleurs. Survole la quête pour voir les noms des monstres hors zone. Un avertissement rouge apparaît si aucun monstre n’est connu.",
+                }},
+                { title = "Prise en main", items = {
+                    "**L’introduction à Next!** propose une courte visite au premier lancement et via **/qt intro**. Choisis **Oui, montre-moi** pour rencontrer Mrrml.",
+                    "Après la quête d’entraînement de Mrrml, essaie sur toi une **icône de raid** ou, sur les clients compatibles, un **ping**. Ton choix s’applique au bouton principal et à la liste des quêtes.",
+                    "Mrrml retire la marque d’entraînement à la fin de l’introduction.",
+                }},
+                { title = "Options", items = {
+                    "Dans WoW Forever, les réglages nouveaux ou modifiés portent un badge lumineux **NEW**. Le badge apparaît également à côté de **Next** dans la liste des addons jusqu’à ce que tu voies les changements.",
+                }},
+            }},
         { version = "1.8.5", date = "28 novembre 2026", sections = {
                 { title = "Prise en main", items = {
                     "**Introduction à Next**. Mrrml aide les nouveaux joueurs à prendre Next en main. Dans les options d’addons, ouvre **Next > Général > Introduction > Démarrer** ou saisis **/qt intro**.",
@@ -1306,6 +1370,22 @@ NS.PatchNotesData = {
             }},
     },
     trTR = {
+        { version = "1.8.6", date = "30 Kasım 2026", sections = {
+                { title = "Görev takipçisi", items = {
+                    "**Bölgeye göre grupla** bulunduğun bölgeyi en üste alır. **−** görünür bölgeleri daraltır, **+** genişletir. **Yüksek kontrast** altında görev metninin ve bölge başlıklarının arkasındaki alanların opaklığını ayarla.",
+                    "Forever’da yerleşik arama kutusu ve kaydırma çubuğu kullanılır. Saydam modda arama, filtre ve bölge denetimi, göz simgesi gibi imleci çekince iki saniye daha görünür kalır. Görev hedefleri ana düğmenin pusulasını kullanır.",
+                    "Görev listesinin başlığı **Next!**. Ayarlar göz simgesinin yanında, **Geri bildirim** ise seçeneklerde.",
+                    "**Görev listesi**, mevcut bölgedeki yaratıkları ve diğer bölgelerdeki bilinen yaratıkları ayrı ayrı sayar. Bölge dışındaki yaratıkların adlarını görmek için görevin üzerine gel. Bilinen yaratık yoksa kırmızı bir uyarı görünür.",
+                }},
+                { title = "Başlangıç", items = {
+                    "**Next! Tanıtımı**, ilk açılışta veya **/qt intro** yazdığında kısa bir tur isteyip istemediğini sorar. Mrrml ile tanışmak için **Evet, göster** seçeneğini kullan.",
+                    "Mrrml’in alıştırma görevinden sonra kendinde bir **baskın işareti** veya desteklenen istemcilerde bir **ping** dene. Seçimin ana düğme ve görev listesi için geçerlidir.",
+                    "Mrrml tanıtım sonunda alıştırma işaretini kaldırır.",
+                }},
+                { title = "Seçenekler", items = {
+                    "WoW Forever’da yeni ve değişen seçenekler **NEW** etiketiyle parlar. Değişiklikleri görene kadar eklenti listesinde de **Next** yanında gösterilir.",
+                }},
+            }},
         { version = "1.8.5", date = "28 Kasım 2026", sections = {
                 { title = "Başlangıç", items = {
                     "**Next Tanıtımı:** Mrrml, yeni oyuncuların Next’i kullanmaya başlamasına yardım eder. Eklenti seçeneklerinden **Next > Genel > Tanıtım > Başlat** yolunu izle veya **/qt intro** yaz.",
@@ -1632,6 +1712,22 @@ NS.PatchNotesData = {
             }},
     },
     zhCN = {
+        { version = "1.8.6", date = "2026年11月30日", sections = {
+                { title = "任务追踪器", items = {
+                    "**按区域分组**会优先显示当前区域。用 **−** 折叠所有可见区域，用 **+** 展开。在**高对比度**选项下可以调整任务文字和区域标题底板的不透明度。",
+                    "Forever 使用原生搜索框和滚动条。在透明模式下，移开鼠标后，搜索、筛选和区域按钮会与眼睛图标一样再显示两秒。任务目标使用主按钮的罗盘图标。",
+                    "任务列表标题为 **Next!**。设置按钮位于眼睛图标旁，**反馈**位于选项中。",
+                    "**任务列表**分别统计当前区域的怪物和已知的区外怪物。鼠标悬停在任务上可查看区外怪物的名称。没有已知怪物时会显示红色提示。",
+                }},
+                { title = "入门", items = {
+                    "首次启动或输入 **/qt intro** 时，**Next! 入门引导**会询问你是否需要简短介绍。选择**好，教教我**即可见到 Mrrml。",
+                    "完成 Mrrml 的练习任务后，可以给自己试用**团队标记**，也可以在支持的客户端试用**信号**。你的选择会应用到主按钮和任务列表。",
+                    "Mrrml 会在入门引导结束时移除练习标记。",
+                }},
+                { title = "选项", items = {
+                    "在 WoW Forever 中，新增或改动的选项会显示发光的 **NEW** 标签。插件列表中的 **Next** 旁也会显示标签，直到你查看这些改动。",
+                }},
+            }},
         { version = "1.8.5", date = "2026年11月28日", sections = {
                 { title = "入门", items = {
                     "**Next 入门引导**。Mrrml 帮助新玩家上手 Next。在插件选项中选择 **Next > 通用 > 入门引导 > 开始**，或输入 **/qt intro**。",

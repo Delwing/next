@@ -328,14 +328,21 @@ local function setChromeAlpha(alpha)
     UI.chromeAlpha = alpha
 end
 
-local function scheduleTransparencyIconHide(app)
+local function setTransparencyControlsShown(shown)
+    if not shown and UI.search:HasFocus() then UI.search:ClearFocus() end
+    UI.trackerToolbar:SetShown(shown)
+    UI.transparencyButton:SetAlpha(shown and 1 or 0)
+    UI.settingsButton:SetAlpha(shown and 1 or 0)
+end
+
+local function scheduleTransparencyHide(app)
     UI.transparencyTimer = (UI.transparencyTimer or 0) + 1
     local timer = UI.transparencyTimer
     if not app.db.transparencyMode then return end
     C_Timer.After(2, function()
         if timer == UI.transparencyTimer and app.db.transparencyMode
             and UI.transparencyButton and not UI.frame:IsMouseOver() then
-            UI.transparencyButton:SetAlpha(0)
+            setTransparencyControlsShown(false)
         end
     end)
 end
@@ -344,15 +351,16 @@ function UI.UpdateTransparency(app)
     if not UI.frame then return end
     local alpha = app.db.transparencyMode and 0 or 1
     if UI.chromeAlpha ~= alpha then setChromeAlpha(alpha) end
+    local over = UI.frame:IsMouseOver()
+    UI.transparencyTimer = (UI.transparencyTimer or 0) + 1
+    setTransparencyControlsShown(not app.db.transparencyMode or over)
     if UI.dragHint then
-        UI.dragHint:SetAlpha(app.db.transparencyMode and UI.frame:IsMouseOver() and 0.1 or 0)
+        UI.dragHint:SetAlpha(app.db.transparencyMode and over and 0.1 or 0)
     end
-    if UI.resizeGrip then UI.resizeGrip:SetAlpha((not app.db.transparencyMode or UI.frame:IsMouseOver()) and 1 or 0) end
+    if UI.resizeGrip then UI.resizeGrip:SetAlpha((not app.db.transparencyMode or over) and 1 or 0) end
     if UI.transparencyButton then
         UI.transparencyButton:GetNormalTexture():SetDesaturated(not app.db.transparencyMode)
-        UI.transparencyButton:SetAlpha(1)
-        UI.transparencyOver = app.db.transparencyMode and UI.frame:IsMouseOver() or false
-        if not UI.transparencyOver then scheduleTransparencyIconHide(app) end
+        UI.transparencyOver = app.db.transparencyMode and over
     end
 end
 
@@ -370,6 +378,69 @@ local function button(parent, text, width, callback)
     frame:SetText(text)
     frame:SetScript("OnClick", callback)
     return frame
+end
+
+local function setTrackerIconTextures(control, atlas, pressedAtlas, fallback, pressedFallback)
+    local getAtlas = C_Texture and C_Texture.GetAtlasInfo or GetAtlasInfo
+    if atlas and getAtlas and getAtlas(atlas) then
+        control:SetNormalAtlas(atlas)
+        control:SetPushedAtlas(pressedAtlas and getAtlas(pressedAtlas) and pressedAtlas or atlas)
+    else
+        control:SetNormalTexture(fallback)
+        control:SetPushedTexture(pressedFallback or fallback)
+    end
+end
+
+local function trackerIcon(parent, key, atlas, fallback, callback, pressedAtlas)
+    local control = CreateFrame("Button", nil, parent)
+    control:SetSize(24, 24)
+    control.tooltipKey = key
+    setTrackerIconTextures(control, atlas, pressedAtlas, fallback)
+    control:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
+    control:SetScript("OnClick", callback)
+    control:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L(self.tooltipKey))
+        if self.hintKey then GameTooltip:AddLine(L(self.hintKey), 1, 1, 1, true) end
+        if self.statusHint then GameTooltip:AddLine(self.statusHint, 1, 0.82, 0, true) end
+        GameTooltip:Show()
+    end)
+    control:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return control
+end
+
+local function questSearchText(text)
+    return (strlower or string.lower)(NS.Core.Clean(text))
+end
+
+local function questZoneState(app)
+    return app.searchCollapsedQuestZones or app.db.collapsedQuestZones
+end
+
+local function setQuestScrollOffset(app, offset)
+    if InCombatLockdown() then return end
+    local row = math.floor(offset + 0.5)
+    if row ~= (app.scrollOffset or 0) then
+        app.scrollOffset = row
+        UI.RenderRows(app)
+    end
+end
+
+local function questContrastBackground(parent)
+    local background = parent:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints(parent)
+    background:SetColorTexture(0.018, 0.018, 0.018, 1)
+    background:Hide()
+    return background
+end
+
+local function setAllQuestZones(app, collapsed)
+    if InCombatLockdown() or not app.questZoneKeys then return end
+    for _, zone in ipairs(app.questZoneKeys) do
+        questZoneState(app)[zone] = collapsed
+    end
+    app.scrollOffset = 0
+    UI.Render(app)
 end
 
 local function checkbox(parent, caption, callback)
@@ -411,7 +482,7 @@ function UI.Create(app)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
-    frame.TitleContainer.TitleText:SetText(L("title"))
+    frame.TitleContainer.TitleText:SetText("Next!")
     NineSliceUtil.ApplyLayoutByName(frame.NineSlice, "ButtonFrameTemplateNoPortrait")
     frame:SetScale(math.min(1, UIParent:GetHeight() / 410) * app.db.menuScale)
     UI.RestorePosition(app.db)
@@ -450,10 +521,15 @@ function UI.Create(app)
         UI.dragHint:SetAlpha(over and 0.1 or 0)
         if over then
             UI.transparencyTimer = (UI.transparencyTimer or 0) + 1
-            UI.transparencyButton:SetAlpha(1)
+            setTransparencyControlsShown(true)
         else
-            scheduleTransparencyIconHide(app)
+            scheduleTransparencyHide(app)
         end
+    end)
+    frame:HookScript("OnHide", function()
+        UI.transparencyTimer = (UI.transparencyTimer or 0) + 1
+        UI.transparencyOver = nil
+        if app.db.transparencyMode then setTransparencyControlsShown(false) end
     end)
 
     UI.transparencyButton = CreateFrame("Button", nil, frame)
@@ -469,7 +545,7 @@ function UI.Create(app)
     end)
     UI.transparencyButton:SetScript("OnEnter", function(self)
         UI.transparencyTimer = (UI.transparencyTimer or 0) + 1
-        self:SetAlpha(1)
+        setTransparencyControlsShown(true)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(L("transparencyMode"))
         GameTooltip:AddLine(L("transparencyIconTip"), 1, 1, 1, true)
@@ -477,19 +553,48 @@ function UI.Create(app)
     end)
     UI.transparencyButton:SetScript("OnLeave", function()
         GameTooltip:Hide()
-        if not frame:IsMouseOver() then scheduleTransparencyIconHide(app) end
+        if not frame:IsMouseOver() then scheduleTransparencyHide(app) end
     end)
 
-    UI.filter = button(frame, L("all"), 116, function() app:ToggleFilter() end)
-    UI.filter:SetPoint("TOPLEFT", 10, -30)
-    UI.database = label(frame, 132, -35, 113)
-    local help = button(frame, "?", 24, function() app:Help() end)
-    help:SetPoint("TOPRIGHT", -10, -30)
+    local toolbar = CreateFrame("Frame", nil, frame)
+    toolbar:SetAllPoints(frame)
+    UI.trackerToolbar = toolbar
+    UI.collapseZones = trackerIcon(toolbar, "collapseQuestZones", nil, 130821, function()
+        setAllQuestZones(app, not UI.collapseZones.allCollapsed or nil)
+    end)
+    UI.collapseZones:SetPoint("TOPRIGHT", -12, -29)
+    UI.filter = trackerIcon(toolbar, "all", "ui-questtrackerbutton-filter",
+        "Interface\\Icons\\INV_Misc_Spyglass_03", function() app:ToggleFilter() end, "ui-questtrackerbutton-filter-pressed")
+    UI.filter:SetPoint("RIGHT", UI.collapseZones, "LEFT", -4, 0)
+    UI.filter.hintKey = "questFilterIconTip"
+    UI.collapseZones:Hide()
+    local getTemplate = C_XMLUtil and C_XMLUtil.GetTemplateInfo
+    local searchTemplate = not getTemplate or getTemplate("SearchBoxTemplate") ~= nil
+    UI.search = CreateFrame("EditBox", "QuestTargetsQuestSearch", toolbar,
+        searchTemplate and "SearchBoxTemplate" or "InputBoxTemplate")
+    UI.search:SetAutoFocus(false)
+    UI.search:SetHeight(20)
+    UI.search:SetMaxLetters(120)
+    UI.search:SetPoint("LEFT", frame, "TOPLEFT", 16, -41)
+    UI.search:SetPoint("RIGHT", UI.filter, "LEFT", -7, 0)
+    if not searchTemplate then
+        UI.search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+        UI.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    end
+    UI.search:HookScript("OnTextChanged", function(self)
+        local query = questSearchText(self:GetText())
+        if query == (app.questSearch or "") then return end
+        app.questSearch = query
+        app.searchCollapsedQuestZones = query ~= "" and {} or nil
+        app.scrollOffset = 0
+        if not InCombatLockdown() then UI.Render(app) end
+    end)
     UI.rows, UI.zoneHeaders = {}, {}
     for index = 1, 20 do
         local row = CreateFrame("Button", "QuestTargetsTarget" .. index, frame, "SecureActionButtonTemplate")
         row:SetPoint("TOPLEFT", 10, -62 - (index - 1) * 39)
         row:SetSize(238, 36)
+        row.contrastBackground = questContrastBackground(row)
         row:EnableMouseWheel(true)
         row:SetScript("OnMouseWheel", function(_, delta) UI.ScrollQuests(app, -delta) end)
         row:RegisterForClicks("AnyUp")
@@ -522,10 +627,9 @@ function UI.Create(app)
             NS.Core.RecordClickResult()
             self:SetAttribute("macrotext1", (NS.Core.EntryMacro(self.entry, NS.Core.TargetFeedbackSettings(app.db, "questList"))))
         end)
-        -- The button owns the quest atlas in both native button states, so
+        -- The button owns both compass textures, so
         -- its pushed state also works for a secure click during combat.
-        row:SetNormalAtlas("UI-QuestPoi-QuestNumber-SuperTracked")
-        row:SetPushedAtlas("UI-QuestPoi-QuestNumber-SuperTracked")
+        UI.SetTargetButtonTextures(row)
         row.icon = row:GetNormalTexture()
         row.icon:ClearAllPoints()
         row.icon:SetSize(22, 22)
@@ -534,12 +638,7 @@ function UI.Create(app)
         row.pushedIcon:ClearAllPoints()
         row.pushedIcon:SetSize(20, 20)
         row.pushedIcon:SetPoint("LEFT", 2, -1)
-        row.number = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.number:SetPoint("CENTER", row.icon, "CENTER", 0, 0)
-        row.number:SetText(index)
         row.focusMark = UI.CreateFocusMark(row, row.icon, 28)
-        row:SetFontString(row.number)
-        row:SetPushedTextOffset(1, -1)
         row:SetHighlightAtlas("UI-QuestPoi-InnerGlow")
         local highlight = row:GetHighlightTexture()
         highlight:ClearAllPoints()
@@ -557,12 +656,13 @@ function UI.Create(app)
         local header = CreateFrame("Button", nil, frame)
         header:SetPoint("TOPLEFT", 10, -62 - (index - 1) * 39)
         header:SetSize(238, 36)
+        header.contrastBackground = questContrastBackground(header)
         header.caption = label(header, 3, -10, 235, "GameFontNormal")
         header:EnableMouseWheel(true)
         header:SetScript("OnMouseWheel", function(_, delta) UI.ScrollQuests(app, -delta) end)
         header:SetScript("OnClick", function(self)
             if InCombatLockdown() or self.zoneKey == nil then return end
-            local collapsed = app.db.collapsedQuestZones
+            local collapsed = questZoneState(app)
             collapsed[self.zoneKey] = not collapsed[self.zoneKey] or nil
             UI.Render(app)
         end)
@@ -572,28 +672,27 @@ function UI.Create(app)
     UI.empty = label(frame, 14, -112, 234, "GameFontHighlight")
     UI.empty:SetJustifyH("CENTER")
     UI.empty:SetHeight(100)
-    UI.scrollbar = CreateFrame("Slider", "QuestTargetsQuestScrollBar", frame, "UIPanelScrollBarTemplate")
-    -- The template's inherited handler expects a ScrollFrame parent.
-    -- Replace it before SetValue can invoke that handler on our panel.
-    UI.scrollbar:SetScript("OnValueChanged", function(_, value)
-        if InCombatLockdown() then return end
-        local offset = math.floor(value + 0.5)
-        if offset ~= (app.scrollOffset or 0) then
-            app.scrollOffset = offset
-            UI.RenderRows(app)
-        end
-    end)
-    UI.scrollbar:SetPoint("TOPRIGHT", -10, -82)
-    UI.scrollbar:SetHeight(UI.PAGE_SIZE * 39 - 28)
-    UI.scrollbar:SetMinMaxValues(0, 0)
-    UI.scrollbar:SetValueStep(1)
-    UI.scrollbar:SetValue(0)
+    UI.minimalQuestScroll = getTemplate and getTemplate("MinimalScrollBar") ~= nil
+    if UI.minimalQuestScroll then
+        UI.scrollbar = CreateFrame("EventFrame", "QuestTargetsQuestScrollBar", frame, "MinimalScrollBar")
+        UI.scrollbar:SetPoint("TOPRIGHT", -18, -59)
+        UI.scrollbar:RegisterCallback("OnScroll", function(_, position)
+            if not UI.updatingQuestScroll then setQuestScrollOffset(app, position * (app.questScrollRange or 0)) end
+        end, frame)
+    else
+        UI.scrollbar = CreateFrame("Slider", "QuestTargetsQuestScrollBar", frame, "UIPanelScrollBarTemplate")
+        -- The inherited handler needs a ScrollFrame. This window scrolls by rows.
+        UI.scrollbar:SetScript("OnValueChanged", function(_, value) setQuestScrollOffset(app, value) end)
+        UI.scrollbar:SetPoint("TOPRIGHT", -10, -82)
+        UI.scrollbar:SetMinMaxValues(0, 0)
+        UI.scrollbar:SetValueStep(1)
+    end
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, delta) UI.ScrollQuests(app, -delta) end)
-    UI.settingsButton = button(frame, L("settings"), 126, function() UI.Settings(app) end)
-    UI.settingsButton:SetPoint("BOTTOMLEFT", 10, 8)
-    UI.feedbackButton = button(frame, L("feedback"), 126, function() UI.FeedbackLink() end)
-    UI.feedbackButton:SetPoint("BOTTOMRIGHT", -28, 8)
+    UI.settingsButton = trackerIcon(frame, "settings", "questlog-icon-setting", 851903, function() UI.Settings(app) end)
+    UI.settingsButton:SetSize(20, 20)
+    UI.settingsButton:SetPoint("LEFT", UI.transparencyButton, "RIGHT", 8, 0)
+    UI.settingsButton:SetFrameLevel(512)
     UI.CreateResizeGrip(app)
     UI.chrome = {}
     for _, region in ipairs({frame:GetRegions()}) do UI.chrome[#UI.chrome + 1] = region end
@@ -608,12 +707,7 @@ function UI.Create(app)
     addChrome(frame.LeftJumpHint)
     addChrome(frame.RightJumpHint)
     addChrome(close)
-    addChrome(UI.filter)
-    addChrome(UI.database)
-    addChrome(help)
     addChrome(UI.scrollbar)
-    addChrome(UI.settingsButton)
-    addChrome(UI.feedbackButton)
     addChrome(UI.resizeGrip)
     UI.chromeAlpha = 1
     UI.UpdateTransparency(app)
@@ -773,7 +867,7 @@ function UI.LayoutSettings(app)
     panel.pages, panel.tabs, panel.groups = {}, {}, {}
     local keys = {"general", "targetMarkers", "buttons", "hotkeys"}
     local feedbackSpace = #feedbackButtons * 32
-    local heights = {530, 308 + feedbackSpace, 1130, 310}
+    local heights = {702, 308 + feedbackSpace, 1130, 310}
     panel.body = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     panel.body:SetPoint("TOPLEFT", 8, -78)
     panel.body:SetPoint("BOTTOMRIGHT", -8, 8)
@@ -814,11 +908,12 @@ function UI.LayoutSettings(app)
         panel.pages[index] = {scroll=scroll, content=content}
     end
     local general, markers, hotkeys = panel.pages[1].content, panel.pages[2].content, panel.pages[4].content
-    place(panel.patchNotesButton, general, 20, -460)
-    place(panel.introButton, general, 20, -489)
+    place(panel.patchNotesButton, general, 20, -602)
+    place(panel.introButton, general, 20, -631)
+    place(panel.feedbackButton, general, 20, -660)
     local display = settingsBox(general, "display", -32, 125)
-    local window = settingsBox(general, "window", -191, 125)
-    local language = settingsBox(general, "language", -350, 102)
+    local window = settingsBox(general, "window", -191, 267)
+    local language = settingsBox(general, "language", -492, 102)
     local marking = settingsBox(markers, "targetMarkers", -32, 260 + feedbackSpace)
     local toggles = settingsBox(master, "buttons", -32, 334)
     local bar = settingsBox(master, "targetBar", -390, 715)
@@ -851,6 +946,10 @@ function UI.LayoutSettings(app)
     place(master.dividersToggle, bar, 18, -539)
     place(master.lockToggle, bar, 18, -569)
     place(panel.scaleControl, window, 22, -31)
+    place(panel.groupQuestZonesToggle, window, 18, -113)
+    place(panel.questHighContrastToggle, window, 18, -143)
+    place(panel.questContrastControl, window, 38, -177)
+    panel.questContrastControl:SetPoint("TOPRIGHT", window, "TOPRIGHT", -22, -177)
     panel.scaleControl:SetPoint("TOPRIGHT", window, "TOPRIGHT", -22, -31)
     place(panel.languageDropdown, language, 2, -42)
     for index, control in ipairs(panel.feedbackControls) do
@@ -1049,6 +1148,7 @@ local function nativeSettings(app)
     local activeCategory, activeLayout = category, layout
     local buttonsPage, buttonsLayout, updateButtonsTitle
     local descriptions, actions, registered = {}, {}, {}
+    local newsKeys = {}
     local automaticOptions = {
         polestarIntegration = "polestarIntegration",
         followTheArrowIntegration = "followTheArrowIntegration",
@@ -1093,11 +1193,13 @@ local function nativeSettings(app)
         activeLayout:AddInitializer(initializer)
         actions[#actions + 1] = {initializer=initializer, key=key, buttonKey=buttonKey}
         descriptions[initializer] = tipKey
+        newsKeys[initializer] = key
         return initializer
     end
     local function localizedRow(initializer, key, description)
         initializer.GetName = function() return L(key) end
         descriptions[initializer] = description
+        newsKeys[initializer] = key
         return initializer
     end
     local function checkboxSetting(key, default, get, set, descriptionKey)
@@ -1112,7 +1214,7 @@ local function nativeSettings(app)
         end
         return localizedRow(initializer, key, descriptionKey)
     end
-    local function sliderSetting(key, savedKey, minimum, maximum, step, pixels, defaultValue, descriptionKey)
+    local function sliderSetting(key, savedKey, minimum, maximum, step, pixels, defaultValue, descriptionKey, formatValue)
         local value = setting(key, "Number", defaultValue or (pixels and 35 or 1),
             function() return app.db[savedKey] end,
             function(nextValue)
@@ -1121,7 +1223,7 @@ local function nativeSettings(app)
             end)
         local options = Settings.CreateSliderOptions(minimum, maximum, step)
         options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
-            function(number) return pixels and string.format("%d px", number)
+            formatValue or function(number) return pixels and string.format("%d px", number)
                 or string.format("%d%%", math.floor(number * 100 + 0.5)) end)
         local initializer
         if privateList then
@@ -1223,6 +1325,18 @@ local function nativeSettings(app)
             app.db.transparencyMode = value
             UI.UpdateTransparency(app)
         end, "transparentBackgroundTip")
+    checkboxSetting("groupQuestZones", true, function() return app.db.groupQuestZones end,
+        function(value)
+            app.db.groupQuestZones = value
+            app.scrollOffset = 0
+            app:Schedule()
+        end, "groupQuestZonesTip")
+    local highContrast = checkboxSetting("questHighContrast", false, function() return app.db.questHighContrast end,
+        function(value) app.db.questHighContrast = value; app:Schedule() end, "questHighContrastTip")
+    local contrastIntensity = sliderSetting("questContrastIntensity", "questContrastIntensity", 0, 100, 1, false,
+        NS.DEFAULT_QUEST_CONTRAST_INTENSITY, "questContrastIntensityTip",
+        function(value) return string.format("%d%%", value) end)
+    child(contrastIntensity, highContrast, function() return app.db.questHighContrast end)
     sliderSetting("windowSize", "menuScale", 0.5, 1.5, 0.05, false, 1, "windowSizeTip")
 
     section("targetMarkers")
@@ -1417,6 +1531,7 @@ local function nativeSettings(app)
 
     Settings.RegisterAddOnCategory(category)
     UI.nativeCategory = category
+    if privateList then NS.SettingsNews.Attach(category, {page, buttonsPage}, newsKeys) end
 end
 
 -- Register at login so Blizzard can list us before our own Options shortcut is used.
@@ -1437,6 +1552,7 @@ function UI.RegisterSettings(app)
         panel.titleText:SetText(UI.OptionsTitle())
         panel.patchNotesButton = button(panel, L("patchNotes"), 142, NS.PatchNotes.Open)
         panel.introButton = button(panel, L("introStartSettings"), 170, function() openIntroFromSettings(app) end)
+        panel.feedbackButton = button(panel, L("feedback"), 142, UI.FeedbackLink)
         panel.feedbackControls = {}
         for _, info in ipairs(feedbackButtons) do
             local key, labelKey = info[1], info[2]
@@ -1532,6 +1648,19 @@ function UI.RegisterSettings(app)
             UI.UpdateSettings(app)
         end)
         panel.scaleControl = settingsSlider(panel, "QuestTargetsWindowScaleSlider", "menuScale", 0.5, 1.5, 0.05, app)
+        panel.groupQuestZonesToggle = checkbox(panel, L("groupQuestZones"), function()
+            app.db.groupQuestZones = not app.db.groupQuestZones
+            app.scrollOffset = 0
+            UI.UpdateSettings(app)
+            app:Schedule()
+        end)
+        panel.questHighContrastToggle = checkbox(panel, L("questHighContrast"), function()
+            app.db.questHighContrast = not app.db.questHighContrast
+            UI.UpdateSettings(app)
+            app:Schedule()
+        end)
+        panel.questContrastControl = settingsSlider(panel, "QuestTargetsContrastSlider", "questContrastIntensity", 0, 100, 1, app)
+        panel.questContrastControl.caption:SetText(L("questContrastIntensity"))
         panel.scaleSlider = panel.scaleControl.slider
         panel.scaleLabel = panel.scaleControl.caption
         panel.tooltipToggle = checkbox(panel, L("showTooltips"), function()
@@ -1791,6 +1920,9 @@ function UI.UpdateSettings(app)
     if menuShown == nil then menuShown = not app.db.hidden end
     UI.settings.menuToggle:SetChecked(menuShown)
     UI.settings.transparencyToggle:SetChecked(app.db.transparencyMode)
+    UI.settings.groupQuestZonesToggle:SetChecked(app.db.groupQuestZones)
+    UI.settings.questHighContrastToggle:SetChecked(app.db.questHighContrast)
+    UI.settings.questContrastControl:Refresh()
     UI.settings.scaleLabel:SetText(L("windowSize"))
     UI.settings.scaleControl:Refresh()
     UI.settings.tooltipToggle:SetChecked(app.db.showTooltips)
@@ -1881,16 +2013,12 @@ function UI.ApplyLanguage(app)
     if InCombatLockdown() then return end
     NS.Tutorial.RefreshLanguage()
     NS.PatchNotes.RefreshLanguage()
-    if UI.frame then
-        UI.frame.TitleContainer.TitleText:SetText(L("title"))
-        UI.settingsButton:SetText(L("settings"))
-        UI.feedbackButton:SetText(L("feedback"))
-    end
     local panel = UI.settings
     if panel then
         panel.titleText:SetText(UI.OptionsTitle())
         panel.patchNotesButton:SetText(L("patchNotes"))
         panel.introButton:SetText(L("introStartSettings"))
+        panel.feedbackButton:SetText(L("feedback"))
         if panel.tabs then
             for _, tab in ipairs(panel.tabs) do tab:SetText(L(tab.localeKey)) end
             for _, group in ipairs(panel.groups) do group.heading:SetText(L(group.localeKey)) end
@@ -1909,6 +2037,9 @@ function UI.ApplyLanguage(app)
         panel.masterModulesToggle.caption:SetText(L("masterAllModules"))
         panel.menuToggle.caption:SetText(L("showMenu"))
         panel.transparencyToggle.caption:SetText(L("transparencyMode"))
+        panel.groupQuestZonesToggle.caption:SetText(L("groupQuestZones"))
+        panel.questHighContrastToggle.caption:SetText(L("questHighContrast"))
+        panel.questContrastControl.caption:SetText(L("questContrastIntensity"))
         panel.tooltipToggle.caption:SetText(L("showTooltips"))
         panel.minimapToggle.caption:SetText(L("showMinimap"))
         panel.ellesmereToggle.caption:SetText(L("ellesmereTrackerButtons"))
@@ -1981,6 +2112,13 @@ function UI.Tooltip(row)
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L("tooltipNames"), 1, 0.82, 0, true)
         for _, name in ipairs(entry.nameList) do GameTooltip:AddLine(name, 1, 1, 1, true) end
+    elseif not entry.name and not entry.outsideZoneNameList then
+        GameTooltip:AddLine(L("questNoTarget"), 1, 0.2, 0.2, true)
+    end
+    if entry.outsideZoneNameList then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L("questOutsideZoneTargets"), 1, 0.82, 0, true)
+        for _, name in ipairs(entry.outsideZoneNameList) do GameTooltip:AddLine(name, 0.82, 0.82, 0.82, true) end
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L("focusTip"), 0.75, 0.75, 0.75, true)
@@ -2015,38 +2153,40 @@ end
 local function questListRows(quests, entries, collapsed)
     local zones, groups, headings = {}, {}, {}
     for _, quest in ipairs(quests or {}) do zones[quest.id] = quest.zone end
-    for index, entry in ipairs(entries) do
+    for _, entry in ipairs(entries) do
         local zone = zones[entry.questID] or ""
         if not groups[zone] then
             groups[zone] = {}
             headings[#headings + 1] = zone
         end
         local group = groups[zone]
-        group[#group + 1] = {entry = entry, number = index}
+        group[#group + 1] = {entry = entry}
     end
     if #headings == 1 and headings[1] == "" then return groups[""] end
+    local current = GetRealZoneText and GetRealZoneText()
+    local priority = NS.Core.Readable(current) and current ~= "" and groups[current] and current or nil
     table.sort(headings, function(a, b)
+        if a == priority then return b ~= priority end
+        if b == priority then return false end
         if a == "" then return false end
         if b == "" then return true end
         local lowerA, lowerB = a:lower(), b:lower()
         if lowerA == lowerB then return a < b end
         return lowerA < lowerB
     end)
-    local rows, number = {}, 0
+    local rows = {}
     for _, zone in ipairs(headings) do
         local folded = collapsed and collapsed[zone] == true
         local title = zone ~= "" and zone or L("questZoneOther")
         local group = groups[zone]
         rows[#rows + 1] = {zoneKey = zone, title = (folded and "+  " or "−  ") .. title .. " (" .. #group .. ")"}
         if not folded then
-            for index, item in ipairs(group) do
-                item.number = number + index
+            for _, item in ipairs(group) do
                 rows[#rows + 1] = item
             end
         end
-        number = number + #group
     end
-    return rows
+    return rows, headings, priority
 end
 
 function UI.Render(app)
@@ -2054,19 +2194,72 @@ function UI.Render(app)
     local scale = math.min(1, UIParent:GetHeight() / 410) * app.db.menuScale
     if UI.frame:GetScale() ~= scale then UI.frame:SetScale(scale) end
     local entries = NS.Core.QuestEntriesFor(app, false)
-    if app.tutorialQuest then
-        app.questListRows = {{number=1, entry={tutorial=true, title="Mrrml’s Quest", name="player",
-            nameList={}, refs={}, total=0}}}
-    else
-        app.questListRows = questListRows(app.quests, entries, app.db.collapsedQuestZones)
+    local query = app.questSearch
+    if not app.tutorialQuest and query and query ~= "" then
+        local matches = {}
+        for _, entry in ipairs(entries) do
+            if questSearchText(entry.title):find(query, 1, true) then
+                matches[#matches + 1] = entry
+            end
+        end
+        entries = matches
     end
+    local zones, priority
+    if app.tutorialQuest then
+        app.questListRows = {{entry={tutorial=true, title="Mrrml’s Quest", name="player",
+            nameList={}, refs={}, total=0}}}
+    elseif app.db.groupQuestZones then
+        app.questListRows, zones, priority = questListRows(app.quests, entries, questZoneState(app))
+    else
+        local rows = {}
+        for index, entry in ipairs(entries) do rows[index] = {entry=entry} end
+        app.questListRows = rows
+    end
+    if not app.tutorialQuest and app.questPriorityZone ~= priority then
+        app.questPriorityZone = priority
+        app.scrollOffset = 0
+    end
+    app.questZoneKeys = zones
+    local hasZones = zones ~= nil and #zones > 0
+    if hasZones then
+        local collapsed = questZoneState(app)
+        local allCollapsed = true
+        for _, zone in ipairs(zones) do
+            if not collapsed[zone] then
+                allCollapsed = false
+                break
+            end
+        end
+        local control = UI.collapseZones
+        if control.allCollapsed ~= allCollapsed then
+            control.allCollapsed = allCollapsed
+            control.tooltipKey = allCollapsed and "expandQuestZones" or "collapseQuestZones"
+            -- Use Forever's Objective Tracker art, including the pressed state.
+            local atlas = allCollapsed and "ui-questtrackerbutton-expand-all" or "ui-questtrackerbutton-collapse-all"
+            setTrackerIconTextures(control, atlas .. "-c60", atlas .. "-pressed-c60",
+                allCollapsed and 130838 or 130821, allCollapsed and 130836 or 130820)
+            if GameTooltip:IsOwned(control) then control:GetScript("OnEnter")(control) end
+        end
+    end
+    UI.collapseZones:SetShown(hasZones)
     local maxOffset = math.max(0, #app.questListRows - UI.PAGE_SIZE)
+    app.questScrollRange = maxOffset
     app.scrollOffset = math.max(0, math.min(maxOffset, app.scrollOffset or 0))
-    UI.filter:SetText(app.db.watchedOnly and L("tracked") or L("all"))
-    UI.scrollbar:SetMinMaxValues(0, maxOffset)
-    UI.scrollbar:SetValue(app.scrollOffset)
+    UI.filter.tooltipKey = app.db.watchedOnly and "tracked" or "all"
+    UI.filter:GetNormalTexture():SetVertexColor(1, app.db.watchedOnly and 0.78 or 1, app.db.watchedOnly and 0.3 or 1)
+    if UI.minimalQuestScroll then
+        UI.updatingQuestScroll = true
+        UI.scrollbar:SetVisibleExtentPercentage(math.min(1, UI.PAGE_SIZE / math.max(1, #app.questListRows)))
+        UI.scrollbar:SetPanExtentPercentage(1 / math.max(1, maxOffset))
+        UI.scrollbar:SetScrollPercentage(maxOffset > 0 and app.scrollOffset / maxOffset or 0, true)
+        UI.updatingQuestScroll = nil
+    else
+        UI.scrollbar:SetMinMaxValues(0, maxOffset)
+        UI.scrollbar:SetValue(app.scrollOffset)
+    end
     UI.scrollbar:SetShown(maxOffset > 0)
-    UI.empty:SetText(app.error or (app.db.watchedOnly and L("emptyTracked") or L("emptyAll")))
+    UI.empty:SetText(app.error or (query and query ~= "" and L("questSearchEmpty"))
+        or (app.db.watchedOnly and L("emptyTracked") or L("emptyAll")))
     UI.empty:SetShown(not app.tutorialQuest and #entries == 0)
     UI.RenderRows(app)
     UI.UpdateStatus(app)
@@ -2074,52 +2267,72 @@ end
 
 function UI.ScrollQuests(app, delta)
     if InCombatLockdown() or not UI.scrollbar then return end
-    local maxOffset = math.max(0, #(app.questListRows or {}) - UI.PAGE_SIZE)
+    local maxOffset = app.questScrollRange or 0
     local nextOffset = math.max(0, math.min(maxOffset, (app.scrollOffset or 0) + delta))
-    UI.scrollbar:SetValue(nextOffset)
+    if UI.minimalQuestScroll then
+        if maxOffset == 0 then return end
+        setQuestScrollOffset(app, nextOffset)
+        UI.updatingQuestScroll = true
+        UI.scrollbar:SetScrollPercentage(app.scrollOffset / maxOffset, true)
+        UI.updatingQuestScroll = nil
+    else
+        UI.scrollbar:SetValue(nextOffset)
+    end
 end
 
 function UI.RenderRows(app)
     assert(not InCombatLockdown(), "Next: protected scroll during combat")
     local entries = app.questListRows or {}
+    local practiceMacro = app.tutorialMarkMacro
+    local contrast = app.db.questHighContrast == true
+    local opacity = app.db.questContrastIntensity / 100
     for index, row in ipairs(UI.rows) do
         local item = index <= UI.PAGE_SIZE and entries[(app.scrollOffset or 0) + index] or nil
         local entry = item and item.entry
         local header = UI.zoneHeaders[index]
         header.zoneKey = item and item.zoneKey
-        if header.zoneKey ~= nil then header.caption:SetText(item.title) end
+        if header.zoneKey ~= nil then
+            header.caption:SetText(item.title)
+            header.caption:SetTextColor(1, contrast and 0.9 or 0.82, contrast and 0.48 or 0)
+            header.contrastBackground:SetShown(contrast)
+            header.contrastBackground:SetAlpha(opacity)
+        end
         header:SetShown(header.zoneKey ~= nil)
         row:SetAttribute("macrotext1", nil)
         local tutorial = entry and entry.tutorial or false
-        if row.tutorial ~= tutorial then
-            row:SetAttribute("type1", tutorial and "target" or "macro")
-            row:SetAttribute("unit", tutorial and "player" or nil)
-            row.tutorial = tutorial
+        local practiceTarget = tutorial and not practiceMacro
+        if row.practiceTarget ~= practiceTarget then
+            row:SetAttribute("type1", practiceTarget and "target" or "macro")
+            row:SetAttribute("unit", practiceTarget and "player" or nil)
+            row.practiceTarget = practiceTarget
         end
         row.entry = entry
         if row.fallbackQuestID ~= (entry and entry.questID) then row.fallbackIndex = nil end
         row.fallbackQuestID = entry and entry.questID
         if entry then
-            if not tutorial then
+            if tutorial then
+                row:SetAttribute("macrotext1", practiceMacro)
+            else
                 row:SetAttribute("macrotext1", (NS.Core.EntryMacro(entry, NS.Core.TargetFeedbackSettings(app.db, "questList"))))
             end
             row.nameText:SetText(entry.title)
-            row.nameText:SetTextColor(entry.name and 1 or 0.7, entry.name and 0.82 or 0.7, entry.name and 0 or 0.7)
-            local atlas = entry.name and "UI-QuestPoi-QuestNumber-SuperTracked" or "UI-QuestPoi-QuestNumber"
-            row:SetNormalAtlas(atlas)
-            row:SetPushedAtlas(atlas)
-            -- Button atlas setters may restore full-button anchors and atlas size.
-            row.icon:ClearAllPoints()
-            row.icon:SetSize(22, 22)
-            row.icon:SetPoint("LEFT", 1, 0)
-            row.pushedIcon:ClearAllPoints()
-            row.pushedIcon:SetSize(20, 20)
-            row.pushedIcon:SetPoint("LEFT", 2, -1)
-            row.number:SetText(item.number)
+            if entry.name then
+                row.nameText:SetTextColor(1, contrast and 0.9 or 0.82, contrast and 0.48 or 0)
+            else
+                local grey = contrast and 0.86 or 0.7
+                row.nameText:SetTextColor(grey, grey, grey)
+            end
+            row.contrastBackground:SetShown(contrast)
+            row.contrastBackground:SetAlpha(opacity)
+            row.icon:SetDesaturated(not entry.name)
+            row.pushedIcon:SetDesaturated(not entry.name)
             row.focusMark:SetShown(tutorial or entry.questID == app.db.focusQuestID)
             local progress = entry.total > 0 and (entry.done .. "/" .. entry.total) or L("open")
+            local detail = "detail"
+            local outside = entry.outsideZoneNameList
+            if outside then detail = "detailOutsideZone" end
             row.detail:SetText(tutorial and L("tutorialPracticeRow")
-                or string.format(L("detail"), progress, #entry.refs, #entry.nameList))
+                or string.format(L(detail), progress, #entry.refs, #entry.nameList, outside and #outside))
             row:Show()
         else
             row.focusMark:Hide()
@@ -2129,8 +2342,14 @@ function UI.RenderRows(app)
 end
 
 function UI.UpdateStatus(app)
-    if not UI.database then return end
+    if not UI.settingsButton then return end
     local status = NS.Database.status
+    if status ~= L("dbMissing") and status ~= L("dbUpdate") and status ~= L("dbIncompatible")
+        and status ~= L("dbIncomplete") and status ~= L("dbLocale") and status ~= L("dbRead")
+        and status ~= L("dbClassic") then
+        UI.settingsButton.statusHint = nil
+        return
+    end
     if status == L("dbMissing") and app.db.masterAllModules ~= false and not app.db.masterHidden then
         if _G.Polestar and _G.Polestar.Engine and app.db.polestarIntegration == false then
             status = L("dbEnablePolestar")
@@ -2138,5 +2357,5 @@ function UI.UpdateStatus(app)
             status = L("dbEnableFollowTheArrow")
         end
     end
-    UI.database:SetText(status)
+    UI.settingsButton.statusHint = status
 end

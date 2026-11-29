@@ -2,6 +2,24 @@
 
 Cambios para jugadores, empezando por la versión más reciente. Las indicaciones de instalación históricas se aplican a la versión indicada.
 
+## 1.8.6 – 30 de noviembre de 2026
+
+### Lista de misiones
+- **Agrupar por zona** muestra primero tu zona actual. Usa **−** para contraer todas las zonas visibles y **+** para expandirlas. En **Alto contraste**, ajusta la opacidad del fondo del texto de las misiones y de las zonas.
+- En Forever, el buscador y la barra de desplazamiento son nativos. En modo transparente, la búsqueda, el filtro y el control de zonas siguen visibles dos segundos al alejar el cursor, igual que el icono del ojo. Los objetivos usan la brújula del botón principal.
+- La lista de misiones se llama **Next!**. Los ajustes están junto al icono del ojo y **Comentarios** está en las opciones.
+- La **lista de misiones** cuenta por separado los enemigos de la zona actual y los conocidos de otras zonas. Pasa el cursor sobre la misión para ver los nombres de los enemigos de fuera. Si no se conoce ninguno, aparece un aviso rojo.
+
+### Primeros pasos
+- **Intro de Next!** te pregunta si quieres un recorrido breve al iniciar por primera vez o al escribir **/qt intro**. Elige **Sí, enséñame** para conocer a Mrrml.
+
+- Después de la misión de práctica de Mrrml, prueba un **marcador de banda** o, en clientes compatibles, una **señal** sobre ti. Tu elección se aplica al botón principal y a la lista de misiones.
+
+- Mrrml retira el marcador de práctica al final de la introducción.
+
+### Opciones
+- Las opciones nuevas o modificadas de WoW Forever llevan un aviso luminoso **NEW**. También aparece junto a **Next** en la lista de addons hasta que veas los cambios.
+
 ## 1.8.5 – 28 de noviembre de 2026
 
 ### Primeros pasos

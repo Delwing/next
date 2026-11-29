@@ -17,11 +17,8 @@ function UI.LayoutWindow(app)
         UI.zoneHeaders[index]:SetWidth(width - 44)
         UI.zoneHeaders[index].caption:SetWidth(width - 47)
     end
-    UI.database:SetWidth(width - 169)
     UI.empty:SetWidth(width - 48)
-    UI.scrollbar:SetHeight(UI.PAGE_SIZE * 39 - 28)
-    UI.settingsButton:SetWidth((width - 48) / 2)
-    UI.feedbackButton:SetWidth((width - 48) / 2)
+    UI.scrollbar:SetHeight(UI.PAGE_SIZE * 39 - (UI.minimalQuestScroll and 0 or 28))
 end
 
 function UI.StopResizing(app)

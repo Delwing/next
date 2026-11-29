@@ -152,7 +152,9 @@ end
 function methods:SetAtlas(atlas)
     assert(atlas == "UI-QuestPoi-QuestNumber-SuperTracked" or atlas == "UI-QuestPoi-QuestNumber"
         or atlas == "UI-QuestPoi-InnerGlow" or atlas == "UI-QuestPoiImportant-QuestBang"
-        or atlas == "QuestSharing-Padlock", atlas)
+        or atlas == "QuestSharing-Padlock" or atlas == "questlog-icon-setting"
+        or atlas:match("^questcollapse%-") or atlas:match("^ui%-questtrackerbutton%-filter")
+        or atlas:match("^ui%-questtrackerbutton%-[a-z]+%-all"), atlas)
     self.atlas = atlas
 end
 function methods:SetHighlightAtlas(atlas)
@@ -173,11 +175,14 @@ function methods:SetPassThroughButtons(...) guard(self); self.passThrough = {...
 function methods:SetJustifyH() end
 function methods:SetTextColor(...) self.textColor = {...} end
 function methods:SetShadowColor(...) self.shadowColor = {...} end
-function methods:SetOwner() end
-function methods:ClearLines() self.lines = {}; self.text = nil end
-function methods:AddLine(value)
+function methods:SetOwner(owner) self.owner = owner end
+function methods:IsOwned(owner) return self:IsShown() and self.owner == owner end
+function methods:ClearLines() self.lines = {}; self.lineColors = {}; self.text = nil end
+function methods:AddLine(value, r, g, b)
     self.lines = self.lines or {}
+    self.lineColors = self.lineColors or {}
     self.lines[#self.lines + 1] = value
+    self.lineColors[#self.lines] = {r, g, b}
 end
 UIParent = create()
 Minimap = create(UIParent)
@@ -222,7 +227,7 @@ function prepareBindingPopups()
         if popup and popup.which == which and popup.shown then
             popup.shown = false
             local definition = StaticPopupDialogs[which]
-            if definition.OnHide then definition.OnHide(popup) end
+            if definition.OnHide then definition.OnHide(popup, popup.data) end
         end
     end
 end
@@ -261,7 +266,8 @@ function CreateFrame(kind, name, parent, template)
     assert(not combat, "created frame during combat")
     local f = create(parent)
     f.template = template
-    if template == "SecureActionButtonTemplate" or template == "UIPanelButtonTemplate,SecureActionButtonTemplate"
+    if template == "SecureActionButtonTemplate" or template == "UIPanelButtonTemplate,SecureActionButtonTemplate,SecureHandlerStateTemplate"
+        or template == "UIPanelButtonTemplate,SecureActionButtonTemplate"
         or template == "SecureActionButtonTemplate,SecureHandlerStateTemplate" then
         f.secure = true
         if template == "UIPanelButtonTemplate,SecureActionButtonTemplate" then
@@ -272,6 +278,8 @@ function CreateFrame(kind, name, parent, template)
         while p and p ~= UIParent do p.protected = true; p = p.parent end
     elseif template == "SecureHandlerStateTemplate" then
         f.protected = true
+    elseif template == "NewFeatureLabelTemplate" then
+        f.shown = false
     elseif template == "DefaultPanelFlatTemplate" then
         f.TitleContainer = create(f); f.TitleContainer.TitleText = create(f.TitleContainer)
         f.NineSlice = create(f); f.Bg = create(f)
@@ -291,7 +299,7 @@ function CreateFrame(kind, name, parent, template)
             self.parent:SetVerticalScroll(value)
         end
     else
-        assert(template == nil or template == "GameTooltipTemplate" or template == "UIPanelButtonTemplate" or template == "UIMenuButtonStretchTemplate" or template == "UIPanelCloseButtonNoScripts" or template == "UICheckButtonTemplate" or template == "InputBoxTemplate" or template == "UIDropDownMenuTemplate" or template == "UIPanelScrollBarTemplate" or template == "OptionsSliderTemplate" or template == "BackdropTemplate" or template == "UIPanelScrollFrameTemplate", template)
+        assert(template == nil or template == "GameTooltipTemplate" or template == "UIPanelButtonTemplate" or template == "UIMenuButtonStretchTemplate" or template == "UIPanelCloseButtonNoScripts" or template == "UICheckButtonTemplate" or template == "InputBoxTemplate" or template == "SearchBoxTemplate" or template == "UIDropDownMenuTemplate" or template == "UIPanelScrollBarTemplate" or template == "OptionsSliderTemplate" or template == "BackdropTemplate" or template == "UIPanelScrollFrameTemplate", template)
     end
     if name then _G[name] = f end
     frames[#frames + 1] = f

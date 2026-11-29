@@ -6,6 +6,10 @@ im selben Änderungssatz. Reine interne Änderungen brauchen keinen Spielereintr
 solange sich Bedienung, Verhalten, Voraussetzungen und Leistung für Spieler
 nicht merklich ändern.
 
+Trage neue und geänderte Optionen in `QuestTargets/SettingsNews.lua` unter ihrer
+Zielversion ein. Verwende die Einstellungsschlüssel aus `QuestTargets/UI.lua`,
+damit Spieler an den betroffenen Zeilen das leuchtende NEW sehen.
+
 ## Was in einen Eintrag gehört
 
 - **Beginne mit der Hauptänderung.** Nenne den Namen der Funktion oder des

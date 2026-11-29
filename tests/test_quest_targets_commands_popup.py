@@ -30,10 +30,10 @@ class CommandsPopupTests(unittest.TestCase):
         self.lua.execute('''
             StaticPopupDialogs={}
             StaticPopup_Show=function(key) popup=StaticPopupDialogs[key] end
-            boot()
-            assert(NS.UI.feedbackButton.text==NS.L('feedback'))
-            assert(NS.UI.feedbackButton.text=='Feedback')
-            NS.UI.feedbackButton.scripts.OnClick()
+            boot(); NS.UI.Settings(NS.app)
+            assert(not NS.UI.feedbackButton)
+            assert(NS.UI.settings.feedbackButton:GetText()=='Feedback')
+            NS.UI.settings.feedbackButton.scripts.OnClick()
             assert(popup and popup.hasEditBox)
             local box={SetText=function(self,v) self.text=v end,
                 HighlightText=function(self) self.highlighted=true end,
@@ -42,7 +42,7 @@ class CommandsPopupTests(unittest.TestCase):
             assert(box.text=='https://feedback.jacknine.org/')
             assert(box.highlighted and box.focused)
             NS.app.db.language='deDE'; NS.UI.ApplyLanguage(NS.app)
-            assert(NS.UI.feedbackButton.text==NS.L('feedback'))
+            assert(NS.UI.settings.feedbackButton:GetText()==NS.L('feedback'))
         ''')
 
     def test_new_install_defaults_to_english_but_saved_language_wins(self):
@@ -84,7 +84,9 @@ class CommandsPopupTests(unittest.TestCase):
         self.lua.execute('''
             popupCalls={}
             StaticPopupDialogs={}
-            StaticPopup_Show=function(key)
+            local invite
+            StaticPopup_Show=function(key, _, _, data)
+                if key=='NEXT_INTRO_INVITATION' then invite=data; return {} end
                 popupCalls[#popupCalls+1]=key
                 local box={SetText=function(self,v) self.text=v end,
                     HighlightText=function(self) self.highlighted=true end,
@@ -94,7 +96,7 @@ class CommandsPopupTests(unittest.TestCase):
             end
             boot()
             assert(#popupCalls==0)
-            QuestTargetsTutorial.secondary.scripts.OnClick()
+            StaticPopupDialogs.NEXT_INTRO_INVITATION.OnHide(nil, invite)
             assert(#popupCalls==1)
             local key=popupCalls[1]
             assert(StaticPopupDialogs[key].hasEditBox)
@@ -108,7 +110,10 @@ class CommandsPopupTests(unittest.TestCase):
         self.lua.execute('''
             popupCalls=0
             StaticPopupDialogs={}
-            StaticPopup_Show=function() popupCalls=popupCalls+1 end
+            StaticPopup_Show=function(key)
+                if key=='QUESTTARGETS_MISSING_QUESTIEDB' then popupCalls=popupCalls+1 end
+                return {}
+            end
             LibQuestieDB={}
             boot()
             assert(popupCalls==0)
@@ -119,9 +124,13 @@ class CommandsPopupTests(unittest.TestCase):
             function GetBuildInfo() return '1.60.1','70170','',16001 end
             function CopyToClipboard() error('restricted API must not be called') end
             StaticPopupDialogs={}
-            StaticPopup_Show=function(key) popup=StaticPopupDialogs[key] end
+            local invite
+            StaticPopup_Show=function(key, _, _, data)
+                if key=='NEXT_INTRO_INVITATION' then invite=data; return {} end
+                popup=StaticPopupDialogs[key]
+            end
             boot()
-            QuestTargetsTutorial.secondary.scripts.OnClick()
+            StaticPopupDialogs.NEXT_INTRO_INVITATION.OnHide(nil, invite)
             assert(popup.text:find('QuestieDB Forever',1,true))
             assert(popup.text:find('QuestieDB-Forever.zip',1,true))
             assert(popup.button1=='Select URL' and popup.button2=='OK')

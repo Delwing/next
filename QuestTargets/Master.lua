@@ -4,9 +4,13 @@ local L = NS.L
 local COMPASS_UP = "Interface\\AddOns\\QuestTargets\\Textures\\QuestCompassUp"
 local COMPASS_DOWN = "Interface\\AddOns\\QuestTargets\\Textures\\QuestCompassDown"
 
-function UI.StyleTargetButton(button, red, green, blue)
+function UI.SetTargetButtonTextures(button)
     button:SetNormalTexture(COMPASS_UP)
     button:SetPushedTexture(COMPASS_DOWN)
+end
+
+function UI.StyleTargetButton(button, red, green, blue)
+    UI.SetTargetButtonTextures(button)
     for _, texture in ipairs({button:GetNormalTexture(), button:GetPushedTexture()}) do
         texture:SetAllPoints(button)
         texture:SetDesaturated(true)
@@ -266,8 +270,7 @@ function UI.RenderMaster(app)
         frame:RegisterForClicks("AnyUp")
         frame:SetAttribute("useOnKeyDown", false)
         frame:SetAttribute("type1", "macro")
-        frame:SetNormalTexture(COMPASS_UP)
-        frame:SetPushedTexture(COMPASS_DOWN)
+        UI.SetTargetButtonTextures(frame)
         frame:GetNormalTexture():SetAllPoints(frame)
         frame:GetPushedTexture():SetAllPoints(frame)
         local pos = app.db.masterPosition
@@ -293,10 +296,19 @@ function UI.RenderMaster(app)
                 Core.PrepareDeadTargetSound(self:GetAttribute("macrotext1"), app.db)
             end
             if mouseButton ~= "LeftButton" or down or InCombatLockdown() then return end
+            if app.tutorialMarkMacro then
+                self:SetAttribute("macrotext1", app.tutorialMarkMacro)
+                return
+            end
             NS.RestedXP.PreClick(app, self)
         end)
-        frame:SetScript("PostClick", function(self, _, down)
+        frame:SetScript("PostClick", function(self, mouseButton, down)
             if down then return end
+            if mouseButton == "LeftButton" and app.tutorialMarkMacro and not InCombatLockdown() then
+                self:SetAttribute("macrotext1", (Core.EntryMacro(self.entry, Core.TargetFeedbackSettings(app.db, "master"))))
+                NS.Tutorial.PracticeClicked()
+                return
+            end
             Core.RecordClickResult()
             if not InCombatLockdown() then
                 self:SetAttribute("macrotext1", (Core.EntryMacro(self.entry, Core.TargetFeedbackSettings(app.db, "master"))))

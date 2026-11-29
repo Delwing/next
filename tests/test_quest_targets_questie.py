@@ -109,8 +109,7 @@ class QuestieTrackerTests(unittest.TestCase):
                     self.lua.execute('''
                         GetBuildInfo=function() return '', '', '', focusTestInterface end
                         C_Texture={GetAtlasInfo=function(atlas)
-                            assert(atlas=='UI-QuestPoi-InnerGlow')
-                            return focusTestAtlas and {width=32,height=32} or nil
+                            if atlas=='UI-QuestPoi-InnerGlow' and focusTestAtlas then return {width=32,height=32} end
                         end}
                         QuestTargetsDB={focusMarkEnabled=false}
                         quests[2].watched=true

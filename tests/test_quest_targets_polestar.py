@@ -61,11 +61,13 @@ class PolestarTests(unittest.TestCase):
             local missingDialog='QUESTTARGETS_MISSING_QUESTIEDB'
             local warnings=0
             StaticPopupDialogs={}
-            StaticPopup_Show=function(key)
+            local invite
+            StaticPopup_Show=function(key, _, _, data)
+                if key=='NEXT_INTRO_INVITATION' then invite=data; return {} end
                 if key==missingDialog then warnings=warnings+1 end
             end
             boot()
-            QuestTargetsTutorial.secondary.scripts.OnClick()
+            StaticPopupDialogs.NEXT_INTRO_INVITATION.OnHide(nil, invite)
             assert(warnings==0, 'Polestar-only login showed the QuestieDB warning')
             installed.RXPGuides=true
             event('PLAYER_LOGIN')
@@ -85,10 +87,10 @@ class PolestarTests(unittest.TestCase):
             QuestTargetsDB={polestarIntegration=false}
             boot()
             assert(NS.app.db.polestarIntegration==false)
-            assert(NS.UI.database.text:find('Polestar',1,true), 'Missing Polestar guidance when disabled')
+            assert(NS.UI.settingsButton.statusHint:find('Polestar',1,true), 'Missing Polestar guidance when disabled')
             NS.UI.Settings(NS.app)
             NS.UI.settings.polestarToggle.scripts.OnClick()
-            assert(NS.UI.database.text==NS.L('dbMissing'))
+            assert(NS.UI.settingsButton.statusHint==NS.L('dbMissing'))
             assert(NS.UI.master.entry.name=='Wolf')
         ''')
 

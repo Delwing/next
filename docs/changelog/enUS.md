@@ -2,6 +2,24 @@
 
 Player-facing changes, newest version first. Historical installation notes apply to the version listed.
 
+## 1.8.6 – Nov 30, 2026
+
+### Quest tracker
+- **Group by zone** puts your current zone first. Use **−** to collapse all visible zones and **+** to expand them. Under **High contrast**, adjust the opacity behind quest text and zone headings.
+- On Forever, the quest tracker uses the native search box and scrollbar. In transparency mode, search, filter and zone controls stay visible for two seconds after you move away, just like the eye icon. Quest targets use the master button’s compass.
+- The quest list is titled **Next!**. Settings are next to the eye icon, and **Feedback** is in the options.
+- The **quest list** counts mobs in the current zone and known mobs elsewhere separately. Hover over the quest to see the names of mobs outside the zone. A red warning appears when no mobs are known.
+
+### Getting started
+- **Next! Intro** asks whether you want a quick tour on first launch and when you type **/qt intro**. Choose **Yes, show me** to meet Mrrml.
+
+- After Mrrml’s practice quest, try a **Raid Marker** or, on supported clients, a **Ping** on yourself. Your choice applies to the master button and quest list.
+
+- Mrrml removes the practice marker at the end of the intro.
+
+### Options
+- New and changed options in WoW Forever glow with a **NEW** label. The AddOns list also highlights **Next** until you’ve seen the changes.
+
 ## 1.8.5 – Nov 28, 2026
 
 ### Getting started

@@ -2,6 +2,24 @@
 
 Changements pour les joueurs, de la version la plus récente à la plus ancienne. Les indications d’installation historiques s’appliquent à la version indiquée.
 
+## 1.8.6 – 30 novembre 2026
+
+### Suivi des quêtes
+- **Grouper par zone** place la zone actuelle en premier. **−** replie les zones visibles et **+** les déplie. Sous **Contraste élevé**, règle l’opacité du fond des quêtes et des titres de zone.
+- Sur Forever, la recherche et la barre de défilement sont natives. En mode transparent, la recherche, le filtre et le bouton des zones restent visibles deux secondes après le survol, comme l’icône en forme d’œil. Les cibles utilisent la boussole du bouton principal.
+- La liste des quêtes s’appelle **Next!**. Les réglages se trouvent à côté de l’œil et les **Avis** dans les options.
+- La **liste des quêtes** compte séparément les monstres de la zone actuelle et les monstres connus ailleurs. Survole la quête pour voir les noms des monstres hors zone. Un avertissement rouge apparaît si aucun monstre n’est connu.
+
+### Prise en main
+- **L’introduction à Next!** propose une courte visite au premier lancement et via **/qt intro**. Choisis **Oui, montre-moi** pour rencontrer Mrrml.
+
+- Après la quête d’entraînement de Mrrml, essaie sur toi une **icône de raid** ou, sur les clients compatibles, un **ping**. Ton choix s’applique au bouton principal et à la liste des quêtes.
+
+- Mrrml retire la marque d’entraînement à la fin de l’introduction.
+
+### Options
+- Dans WoW Forever, les réglages nouveaux ou modifiés portent un badge lumineux **NEW**. Le badge apparaît également à côté de **Next** dans la liste des addons jusqu’à ce que tu voies les changements.
+
 ## 1.8.5 – 28 novembre 2026
 
 ### Prise en main

@@ -512,6 +512,23 @@ function Core.QuestEntries(entries)
         table.sort(quest.nameList)
         table.sort(quest.refs, function(a, b) return a.key < b.key end)
         quest.name = quest.nameList[1]
+        local outsideZoneNames
+        for _, ref in ipairs(quest.refs) do
+            if ref.outsideZoneNames then
+                for name in pairs(ref.outsideZoneNames) do
+                    if not quest.names[name] then
+                        outsideZoneNames = outsideZoneNames or {}
+                        outsideZoneNames[name] = true
+                    end
+                end
+            end
+        end
+        if outsideZoneNames then
+            local list = {}
+            for name in pairs(outsideZoneNames) do list[#list + 1] = name end
+            table.sort(list)
+            quest.outsideZoneNameList = list
+        end
     end
     return result
 end
@@ -642,8 +659,9 @@ local function sameResolutionInput(snapshot, quest)
     return true
 end
 
-local function resolutionSnapshot(quest, names)
-    local snapshot = {id = quest.id, title = quest.title, objectives = {}, typeCounts = {}, names = names}
+local function resolutionSnapshot(quest, names, outsideZoneNames)
+    local snapshot = {id = quest.id, title = quest.title, objectives = {}, typeCounts = {},
+        names = names, outsideZoneNames = outsideZoneNames}
     for index, objective in ipairs(quest.objectives) do
         snapshot.objectives[index] = {index = objective.index, type = objective.type, text = objective.text}
     end
@@ -656,14 +674,15 @@ function Core.BuildEntries(quests, learned, resolutionCache)
     local unresolved, objectives = 0, 0
     for _, quest in ipairs(quests) do
         local cached = resolutionCache and resolutionCache[quest.id]
-        local databaseNames
+        local databaseNames, outsideZoneNames
         if sameResolutionInput(cached, quest) then
-            databaseNames = cached.names
+            databaseNames, outsideZoneNames = cached.names, cached.outsideZoneNames
         else
-            databaseNames = NS.Resolvers and NS.Resolvers.Resolve(quest)
-                or (NS.Database and NS.Database.Resolve(quest) or {})
+            local resolve = NS.Resolvers and NS.Resolvers.Resolve or NS.Database and NS.Database.Resolve
+            if resolve then databaseNames, outsideZoneNames = resolve(quest) end
+            databaseNames = databaseNames or {}
             if resolutionCache then
-                resolutionCache[quest.id] = resolutionSnapshot(quest, databaseNames)
+                resolutionCache[quest.id] = resolutionSnapshot(quest, databaseNames, outsideZoneNames)
             end
         end
         for _, objective in ipairs(quest.objectives) do
@@ -689,6 +708,7 @@ function Core.BuildEntries(quests, learned, resolutionCache)
             end
             local ref = {key = key, signature = signature, questID = quest.id, title = quest.title,
                 text = Core.Clean(objective.text), done = objective.done, total = objective.total,
+                outsideZoneNames = outsideZoneNames and outsideZoneNames[objective.index],
             }
             activeKeys[key] = ref
             if #names == 0 then

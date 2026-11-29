@@ -4,8 +4,25 @@ local Tutorial = {}
 NS.Tutorial = Tutorial
 
 local TEXTURE = "Interface\\AddOns\\" .. addonName .. "\\Textures\\TutorialMrrml"
+local INVITATION = "NEXT_INTRO_INVITATION"
 local WIDTH, HEIGHT = 414, 244
 local panel, app, step, steps, afterIntro, previousScroll
+local invitation, acceptedApp
+local markingMode
+local initialRaidMarker, practiceRaidMarker
+local finish, finishButton, createFinishButton
+
+local function playerRaidMarker()
+    local index = GetRaidTargetIndex and GetRaidTargetIndex("player")
+    if NS.Core.Readable(index) and type(index) == "number" and index >= 1 and index <= 8 and index % 1 == 0 then
+        return index
+    end
+end
+
+local function finishMarkerMacro()
+    local previous = initialRaidMarker and initialRaidMarker ~= practiceRaidMarker and ("!" .. initialRaidMarker) or "0"
+    return "/tm [@player,nocombat] " .. previous
+end
 
 local function movePointer(self, elapsed)
     local target = self.target
@@ -48,21 +65,37 @@ end
 
 local function render()
     local actions = steps[step]
-    panel.text:SetText(L(actions.text))
+    local text, secondary = L(actions.text), actions.secondary
+    if step == "markChoice" and not NS.Core.PingAvailable() then
+        text, secondary = L("tutorialMarkChoiceOnly"), nil
+    elseif step == "markPractice" then
+        local _, bound = UI.MasterBindingText()
+        local controls = app.db.hotkeysOnly and "tutorialMarkWithKey"
+            or (bound and "tutorialMarkWithBoth" or "tutorialMarkWithButton")
+        text = text .. "\n" .. L(controls)
+    end
+    panel.text:SetText(text)
     panel.title:SetShown(step == "welcome")
-    panel.close:SetShown(step ~= "farewell")
-    setButton(panel.primary, actions.primary, actions.advance)
-    setButton(panel.secondary, actions.secondary, actions.alternate)
+    local secureFinish = step == "farewell" and practiceRaidMarker
+    panel.close:SetShown(step ~= "welcome" and step ~= "farewell" and not (step == "celebrate" and practiceRaidMarker))
+    setButton(panel.primary, not secureFinish and actions.primary or nil, actions.advance)
+    if secureFinish then
+        finishButton:SetScale(panel:GetScale())
+        finishButton:SetText(L("tutorialFinish"))
+        finishButton:SetAttribute("macrotext1", finishMarkerMacro())
+    end
+    if finishButton then finishButton:SetShown(not not secureFinish) end
+    setButton(panel.secondary, secondary, actions.alternate)
     if actions.primary then
         panel.primary:ClearAllPoints()
-        panel.primary:SetPoint("CENTER", panel.bubble, "CENTER", actions.secondary and -72 or 0, -46)
+        panel.primary:SetPoint("CENTER", panel.bubble, "CENTER", secondary and -72 or 0, -46)
     end
-    if actions.secondary then
+    if secondary then
         panel.secondary:ClearAllPoints()
         panel.secondary:SetPoint("CENTER", panel.bubble, "CENTER", actions.primary and 72 or 0, -46)
     end
     local pointer = panel.pointer
-    local row = step == "practice" and UI.rows and UI.rows[1]
+    local row = (step == "practice" or step == "markPractice") and UI.rows and UI.rows[1]
     if row and row.entry and row.entry.tutorial then
         pointer.target, pointer.targetFrame = row.icon, row
     elseif step == "optional" and UI.master and UI.master:IsShown() then
@@ -91,14 +124,21 @@ end
 
 local function clearPracticeQuest()
     app.tutorialQuest = nil
+    app.tutorialMarkMacro = nil
     app.scrollOffset = previousScroll
     UI.Render(app)
 end
 
-local function finish(keepOpen)
+local function continueLogin()
+    local callback = afterIntro
+    afterIntro = nil
+    if callback then callback() end
+end
+
+finish = function(keepOpen)
     if InCombatLockdown() then return end
     UI.CancelBindingAssignment()
-    if step == "practice" or step == "celebrate" then
+    if app.tutorialQuest or step == "celebrate" then
         if app.tutorialQuest then clearPracticeQuest() end
         if type(keepOpen) == "boolean" then app.db.hidden = not keepOpen end
         UI.RestorePosition(app.db)
@@ -107,11 +147,12 @@ local function finish(keepOpen)
     end
     QuestTargetsNewsDB.onboarding = "done"
     step = nil
+    markingMode = nil
+    initialRaidMarker, practiceRaidMarker = nil, nil
+    if finishButton then finishButton:Hide() end
     panel.pointer:Hide()
     panel:Hide()
-    local callback = afterIntro
-    afterIntro = nil
-    if callback then callback() end
+    continueLogin()
 end
 
 local function showMasterButton()
@@ -143,15 +184,36 @@ local function practice(hotkeysOnly)
 end
 
 function Tutorial.PracticeClicked()
-    if step ~= "practice" or InCombatLockdown() or not UnitIsUnit then return end
+    if (step ~= "practice" and step ~= "markPractice") or InCombatLockdown() or not UnitIsUnit then return end
     local isPlayer = UnitIsUnit("target", "player")
     if not NS.Core.Readable(isPlayer) or not isPlayer then return end
-    clearPracticeQuest()
-    showStep("celebrate")
+    if step == "practice" then
+        showStep("markChoice")
+    else
+        if markingMode == 2 then
+            practiceRaidMarker = app.db.markerIcon
+            if not finishButton then finishButton = createFinishButton() end
+        end
+        app.db.targetFeedback.master = markingMode
+        app.db.targetFeedback.questList = markingMode
+        clearPracticeQuest()
+        UI.RenderMaster(app)
+        showStep("celebrate")
+    end
+end
+
+local function practiceMark(mode)
+    if InCombatLockdown() or (mode == 3 and not NS.Core.PingAvailable()) then return end
+    markingMode = mode
+    if mode == 2 then initialRaidMarker = playerRaidMarker() end
+    local settings = {autoMark = mode == 2, autoPing = mode == 3, markerIcon = app.db.markerIcon}
+    app.tutorialMarkMacro = "/target [nocombat] player" .. NS.Core.MarkerMacro(settings, true, true)
+    UI.Render(app)
+    showStep("markPractice")
 end
 
 function Tutorial.SkipPractice()
-    if step == "practice" then
+    if app and app.tutorialQuest then
         finish()
     elseif step == "celebrate" then
         finish(false)
@@ -162,8 +224,7 @@ function Tutorial.SkipPractice()
 end
 
 steps = {
-    welcome = {text="tutorialWelcome", primary="tutorialYes", advance=function() showStep("choose") end,
-        secondary="tutorialSkip", alternate=finish},
+    welcome = {text="tutorialWelcome", primary="tutorialFinish", advance=function() showStep("choose") end},
     choose = {text="tutorialChoose", primary="tutorialButton", advance=showMasterButton,
         secondary="tutorialKeyOnly", alternate=function() showStep("bind") end},
     optional = {text="tutorialOptional", primary="tutorialContinue", advance=function() practice(false) end,
@@ -171,6 +232,9 @@ steps = {
     bind = {text="tutorialBind", primary="tutorialContinue", advance=function() practice(true) end,
         secondary="tutorialBack", alternate=function() showStep("choose") end},
     practice = {text="tutorialPractice", secondary="tutorialSkip", alternate=finish},
+    markChoice = {text="tutorialMarkChoice", primary="feedbackRaidMarker", advance=function() practiceMark(2) end,
+        secondary="feedbackPing", alternate=function() practiceMark(3) end},
+    markPractice = {text="tutorialMarkPractice"},
     celebrate = {text="tutorialCelebrate", primary="tutorialKeepOpen", advance=function() finish(true) end,
         secondary="tutorialCloseList", alternate=function() finish(false) end},
     farewell = {text="tutorialFarewell", primary="tutorialFinish", advance=finish},
@@ -241,13 +305,71 @@ local function createPanel()
     return window
 end
 
-function Tutorial.Open(activeApp)
-    if InCombatLockdown() or step or not activeApp.db then return end
+createFinishButton = function()
+    -- Keep the protected control independent so the speech bubble can still hide in combat.
+    local control = CreateFrame("Button", nil, UIParent,
+        "UIPanelButtonTemplate,SecureActionButtonTemplate,SecureHandlerStateTemplate")
+    control:SetSize(140, 24)
+    control:SetPoint("CENTER", UIParent, "CENTER", 0, -46)
+    control:SetFrameStrata("DIALOG")
+    control:SetFrameLevel(panel:GetFrameLevel() + 2)
+    control:Hide()
+    control:RegisterForClicks("LeftButtonUp")
+    control:SetAttribute("useOnKeyDown", false)
+    control:SetAttribute("type1", "macro")
+    control:SetAttribute("_onstate-combat", "if newstate == 'combat' then self:Hide() end")
+    RegisterStateDriver(control, "combat", "[combat] combat; peace")
+    control:SetScript("PreClick", function(self)
+        if InCombatLockdown() then return end
+        local current = playerRaidMarker()
+        -- An unavailable index must not suppress cleanup. Keep a different icon that was set later.
+        local clearPracticeMarker = practiceRaidMarker and (not current or current == practiceRaidMarker)
+        self:SetAttribute("macrotext1", clearPracticeMarker and finishMarkerMacro() or nil)
+    end)
+    control:SetScript("PostClick", function() finish() end)
+    return control
+end
+
+local function start(activeApp)
     app = activeApp
     if not panel then panel = createPanel() end
     panel:SetScale(math.min(1, UIParent:GetWidth() / 900, UIParent:GetHeight() / 500))
     showStep("welcome")
     panel:Show()
+end
+
+function Tutorial.Open(activeApp)
+    if InCombatLockdown() or step or invitation or acceptedApp or not activeApp.db then return end
+    if not StaticPopupDialogs or not StaticPopup_Show then
+        continueLogin()
+        return
+    end
+    local choice = {}
+    invitation = choice
+    StaticPopupDialogs[INVITATION] = {
+        text = "|cffffd100Next!|r\n\n" .. L("tutorialInvite"),
+        button1 = L("tutorialYes"),
+        button2 = L("tutorialNo"),
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        OnAccept = function(_, data) data.accepted = true end,
+        OnHide = function(_, data)
+            if invitation ~= data then return end
+            invitation = nil
+            if data.accepted then
+                if InCombatLockdown() then acceptedApp = activeApp
+                else start(activeApp) end
+            else
+                QuestTargetsNewsDB.onboarding = "done"
+                continueLogin()
+            end
+        end,
+    }
+    if not StaticPopup_Show(INVITATION, nil, nil, choice) then
+        invitation = nil
+        continueLogin()
+    end
 end
 
 function Tutorial.OnLogin(activeApp, callback)
@@ -269,6 +391,10 @@ function Tutorial.OnRegen(activeApp)
     if step then
         render()
         panel:Show()
+    elseif acceptedApp then
+        local approved = acceptedApp
+        acceptedApp = nil
+        start(approved)
     elseif afterIntro then
         Tutorial.Open(activeApp)
     end

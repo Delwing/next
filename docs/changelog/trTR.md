@@ -2,6 +2,24 @@
 
 Oyuncuları ilgilendiren değişiklikler en yeni sürümden başlayarak sıralanır. Eski kurulum notları yalnızca belirtilen sürüm için geçerlidir.
 
+## 1.8.6 – 30 Kasım 2026
+
+### Görev takipçisi
+- **Bölgeye göre grupla** bulunduğun bölgeyi en üste alır. **−** görünür bölgeleri daraltır, **+** genişletir. **Yüksek kontrast** altında görev metninin ve bölge başlıklarının arkasındaki alanların opaklığını ayarla.
+- Forever’da yerleşik arama kutusu ve kaydırma çubuğu kullanılır. Saydam modda arama, filtre ve bölge denetimi, göz simgesi gibi imleci çekince iki saniye daha görünür kalır. Görev hedefleri ana düğmenin pusulasını kullanır.
+- Görev listesinin başlığı **Next!**. Ayarlar göz simgesinin yanında, **Geri bildirim** ise seçeneklerde.
+- **Görev listesi**, mevcut bölgedeki yaratıkları ve diğer bölgelerdeki bilinen yaratıkları ayrı ayrı sayar. Bölge dışındaki yaratıkların adlarını görmek için görevin üzerine gel. Bilinen yaratık yoksa kırmızı bir uyarı görünür.
+
+### Başlangıç
+- **Next! Tanıtımı**, ilk açılışta veya **/qt intro** yazdığında kısa bir tur isteyip istemediğini sorar. Mrrml ile tanışmak için **Evet, göster** seçeneğini kullan.
+
+- Mrrml’in alıştırma görevinden sonra kendinde bir **baskın işareti** veya desteklenen istemcilerde bir **ping** dene. Seçimin ana düğme ve görev listesi için geçerlidir.
+
+- Mrrml tanıtım sonunda alıştırma işaretini kaldırır.
+
+### Seçenekler
+- WoW Forever’da yeni ve değişen seçenekler **NEW** etiketiyle parlar. Değişiklikleri görene kadar eklenti listesinde de **Next** yanında gösterilir.
+
 ## 1.8.5 – 28 Kasım 2026
 
 ### Başlangıç

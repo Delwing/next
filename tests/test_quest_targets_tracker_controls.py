@@ -1,0 +1,169 @@
+import unittest
+
+import test_quest_targets as addon
+
+
+class TrackerControlsTests(unittest.TestCase):
+    setUp = addon.QuestTargetsTests.setUp
+    database = addon.QuestTargetsTests.database
+
+    def test_transparent_toolbar_hides_with_eye_after_latest_hover(self):
+        self.lua.execute("""
+            table.insert(quests, 1, {title='Tanaris',isHeader=true})
+            QuestTargetsDB={hidden=false, transparencyMode=true}
+            boot()
+            local ui, app=NS.UI, NS.app
+            local pending = {}
+            local after = C_Timer.After
+            C_Timer.After=function(delay, callback)
+                if delay==2 then pending[#pending+1]=callback
+                else after(delay, callback) end
+            end
+            local function hover(over)
+                ui.frame.mouseOver = over
+                ui.frame.scripts.OnUpdate(ui.frame)
+            end
+            assert(not ui.search:IsVisible() and ui.transparencyButton:GetAlpha()==0)
+            assert(ui.settingsButton:GetAlpha()==0)
+            hover(true)
+            assert(ui.search:IsVisible() and ui.filter:IsVisible())
+            assert(ui.collapseZones:IsVisible() and ui.transparencyButton:GetAlpha()==1)
+            assert(ui.settingsButton:GetAlpha()==1)
+            hover(false)
+            assert(#pending==1 and ui.search:IsVisible())
+            hover(true)
+            hover(false)
+            assert(#pending==2)
+            pending[1]()
+            assert(ui.search:IsVisible() and ui.transparencyButton:GetAlpha()==1)
+            ui.search.focused = true
+            pending[2]()
+            assert(not ui.search:IsVisible() and not ui.search:HasFocus())
+            assert(not ui.filter:IsVisible() and not ui.collapseZones:IsVisible() and ui.transparencyButton:GetAlpha()==0)
+            hover(true)
+            hover(false)
+            app.db.transparencyMode=false
+            ui.UpdateTransparency(app)
+            pending[3]()
+            assert(ui.search:IsVisible() and ui.filter:IsVisible())
+        """)
+
+    def test_search_preserves_collapsed_groups_targets_and_watch_filter(self):
+        self.lua.execute("""
+            C_XMLUtil={GetTemplateInfo=function() return {} end}
+            C_Texture={GetAtlasInfo=function() return {} end}
+            table.insert(quests, 1, {title='Tanaris',isHeader=true})
+            QuestTargetsDB={collapsedQuestZones={Tanaris=true}}
+            boot()
+            local ui, app = NS.UI, NS.app
+            assert(ui.search.template=='SearchBoxTemplate')
+            assert(ui.filter:GetNormalTexture():GetAtlas()=='ui-questtrackerbutton-filter')
+            assert(not ui.help and not ui.database and not ui.feedbackButton)
+            local function typeQuery(value)
+                ui.search:SetText(value)
+                ui.search.scripts.OnTextChanged(ui.search)
+            end
+            typeQuery(' FElle ')
+            assert(#app.questListRows==2 and ui.rows[2].entry.questID==2)
+            assert(app.db.collapsedQuestZones.Tanaris and #app.entries==2 and #app.allEntries==2)
+            assert(ui.collapseZones:GetNormalTexture():GetAtlas()=='ui-questtrackerbutton-collapse-all-c60')
+            ui.collapseZones.scripts.OnClick()
+            assert(#app.questListRows==1)
+            assert(ui.collapseZones:GetNormalTexture():GetAtlas()=='ui-questtrackerbutton-expand-all-c60')
+            assert(ui.collapseZones:GetPushedTexture():GetAtlas()=='ui-questtrackerbutton-expand-all-pressed-c60')
+            assert(ui.collapseZones.tooltipKey=='expandQuestZones')
+            ui.collapseZones.scripts.OnClick()
+            assert(ui.rows[2].entry.questID==2 and app.db.collapsedQuestZones.Tanaris)
+            ui.filter.scripts.OnClick(); flush()
+            assert(#app.questListRows==0 and ui.empty.text==NS.L('questSearchEmpty'))
+            assert(ui.filter.tooltipKey=='tracked')
+            typeQuery('')
+            assert(app.db.collapsedQuestZones.Tanaris and #app.questListRows==1)
+            assert(ui.zoneHeaders[1].zoneKey=='Tanaris')
+        """)
+
+    def test_minimal_scrollbar_tracks_wheel_drag_and_search_reset(self):
+        self.lua.execute("""
+            C_XMLUtil={GetTemplateInfo=function() return {} end}
+            for id=3,20 do
+                quests[id]={questID=id,title='Quest '..id,objectives=quests[1].objectives}
+            end
+            boot()
+            local ui, app=NS.UI, NS.app
+            local bar=ui.scrollbar
+            assert(bar.template=='MinimalScrollBar' and bar:IsShown() and bar.extent<1)
+            ui.ScrollQuests(app, 1)
+            assert(app.scrollOffset==1 and bar.percentage>0)
+            bar.scrollCallback(1)
+            assert(app.scrollOffset==app.questScrollRange and app.scrollOffset>1)
+            ui.search:SetText('Wölfe')
+            ui.search.scripts.OnTextChanged(ui.search)
+            assert(app.scrollOffset==0 and bar.percentage==0 and not bar:IsShown())
+            assert(ui.rows[1].entry.questID==1)
+        """)
+
+    def test_quest_without_targets_shows_red_warning(self):
+        self.lua.execute("""
+            QuestTargetsDB={language='deDE'}
+            boot()
+            local ui=NS.UI
+            assert(ui.rows[1].entry.name and not ui.rows[2].entry.name)
+            ui.Tooltip(ui.rows[2])
+            local warning=NS.L('questNoTarget')
+            local found
+            for index, line in ipairs(GameTooltip.lines) do
+                if line==warning then found=GameTooltip.lineColors[index] end
+            end
+            assert(found and found[1]==1 and found[2]==0.2 and found[3]==0.2)
+            ui.Tooltip(ui.rows[1])
+            for _, line in ipairs(GameTooltip.lines) do assert(line~=warning) end
+        """)
+
+    def test_out_of_zone_targets_are_displayed_without_changing_macros(self):
+        self.database()
+        self.lua.execute("""
+            quests[1]={questID=7721,title='Fuel for the Zapping', watched=true,
+                objectives={{type='item',text='0/10 Water Elemental Core',numFulfilled=0,numRequired=10}}}
+            quests[2]=nil
+            records.Quest[7721]={name='Fuel for the Zapping',objectives={[3]={{18958}}}}
+            records.Item[18958]={name='Water Elemental Core',npcDrops={}}
+            records.Npc[5461]={name='Sea Elemental',spawns={[357]={{20,40}}}}
+            records.Npc[5462]={name='Sea Spray',spawns={[357]={{20,42}}}}
+            local zone='Tanaris'
+            GetRealZoneText=function() return zone end
+            C_Map={GetAreaInfo=function(id) return ({[357]='Feralas',[440]='Tanaris'})[id] end}
+            boot()
+            local ui, app = NS.UI, NS.app
+            local row, master = ui.rows[1], ui.master
+            assert(not row:GetAttribute('macrotext1') and not master:GetAttribute('macrotext1'))
+
+            records.Item[18958].npcDrops={5462,5461,5462}
+            app:Refresh()
+            assert(row.detail:GetText()==NS.L('detailOutsideZone'):format('0/10',1,0,2))
+            assert(not row:GetAttribute('macrotext1') and not master:GetAttribute('macrotext1'))
+            row.scripts.PreClick(row, 'LeftButton', false)
+            master.scripts.PreClick(master, 'LeftButton', false)
+            assert(not row:GetAttribute('macrotext1') and not master:GetAttribute('macrotext1'))
+            local function tooltip()
+                ui.Tooltip(row)
+                return table.concat(GameTooltip.lines,'|')
+            end
+            local text = tooltip()
+            assert(text:find(NS.L('questOutsideZoneTargets') .. '|Sea Elemental|Sea Spray',1,true))
+            assert(not text:find(NS.L('questNoTarget'),1,true))
+            app:Refresh(false)
+            assert(tooltip()==text)
+
+            zone='Feralas'; event('ZONE_CHANGED_NEW_AREA'); flush()
+            assert(row.detail:GetText()==NS.L('detail'):format('0/10',1,2))
+            assert(row:GetAttribute('macrotext1'):find('Sea Spray',1,true))
+            assert(not tooltip():find(NS.L('questOutsideZoneTargets'),1,true))
+
+            records.Npc[5463]={name='Remote Elemental',spawns={[440]={{40,50}}}}
+            local localQuestMacro, localMasterMacro = row:GetAttribute('macrotext1'), master:GetAttribute('macrotext1')
+            records.Item[18958].npcDrops={5461,5462,5463}
+            app:Refresh()
+            assert(row.detail:GetText()==NS.L('detailOutsideZone'):format('0/10',1,2,1))
+            assert(tooltip():find(NS.L('questOutsideZoneTargets') .. '|Remote Elemental',1,true))
+            assert(row:GetAttribute('macrotext1')==localQuestMacro and master:GetAttribute('macrotext1')==localMasterMacro)
+        """)

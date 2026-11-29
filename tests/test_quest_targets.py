@@ -10,7 +10,7 @@ class QuestTargetsTests(unittest.TestCase):
     def setUp(self):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute((ROOT / 'tests/quest_targets_mock.lua').read_text(encoding='utf-8'))
-        for name in ('Core.lua', 'Locale.lua', 'PatchNotesData.lua', 'PatchNotes.lua', 'Database.lua', 'Proximity.lua', 'Resolvers.lua', 'Scanner.lua', 'UI.lua', 'Resize.lua', 'Master.lua', 'QuestieTracker.lua', 'EllesmereTracker.lua', 'FlareUITracker.lua', 'RestedXP.lua', 'ItemTree.lua', 'RareScanner.lua', 'Diagnostics.lua', 'Tutorial.lua', 'Main.lua'):
+        for name in ('Core.lua', 'Locale.lua', 'PatchNotesData.lua', 'PatchNotes.lua', 'Database.lua', 'Proximity.lua', 'Resolvers.lua', 'Scanner.lua', 'SettingsNews.lua', 'UI.lua', 'Resize.lua', 'Master.lua', 'QuestieTracker.lua', 'EllesmereTracker.lua', 'FlareUITracker.lua', 'RestedXP.lua', 'ItemTree.lua', 'RareScanner.lua', 'Diagnostics.lua', 'Tutorial.lua', 'Main.lua'):
             self.lua.execute('assert(loadstring(...))("QuestTargets", NS)',
                              (ROOT / 'QuestTargets' / name).read_text(encoding='utf-8'))
 
@@ -54,24 +54,67 @@ class QuestTargetsTests(unittest.TestCase):
 
     def test_quest_zones_sort_and_collapse_without_removing_targets(self):
         self.lua.execute('''
+            local currentZone = 'Tanaris'
+            GetRealZoneText = function() return currentZone end
             table.insert(quests, 2, {title='Ashenvale',isHeader=true})
-            table.insert(quests, 1, {title='Westfall',isHeader=true})
+            table.insert(quests, 1, {title='Tanaris',isHeader=true})
             boot()
             local ui, app=NS.UI, NS.app
+            assert(ui.zoneHeaders[1].zoneKey=='Tanaris')
+            assert(ui.rows[2].entry.questID==1)
+            currentZone = 'Durotar'
+            event('ZONE_CHANGED_NEW_AREA'); flush()
             assert(ui.zoneHeaders[1].zoneKey=='Ashenvale')
-            assert(ui.rows[2].entry.questID==2 and ui.rows[2].number.text==1)
-            assert(ui.zoneHeaders[3].zoneKey=='Westfall')
-            assert(ui.rows[4].entry.questID==1 and ui.rows[4].number.text==2)
+            assert(ui.rows[2].entry.questID==2 and not ui.rows[2].number)
+            assert(ui.zoneHeaders[3].zoneKey=='Tanaris')
+            assert(ui.rows[4].entry.questID==1 and not ui.rows[4].number)
             ui.zoneHeaders[1].scripts.OnClick(ui.zoneHeaders[1])
             assert(app.db.collapsedQuestZones.Ashenvale and #app.questEntries==2)
-            assert(ui.zoneHeaders[2].zoneKey=='Westfall' and ui.rows[2].attributes.macrotext1==nil)
+            assert(ui.zoneHeaders[2].zoneKey=='Tanaris' and ui.rows[2].attributes.macrotext1==nil)
             assert(ui.rows[3].entry.questID==1 and not ui.rows[4]:IsShown())
             event('ADDON_LOADED','QuestTargets'); app:Refresh()
-            assert(ui.zoneHeaders[2].zoneKey=='Westfall')
-            ui.zoneHeaders[1].scripts.OnClick(ui.zoneHeaders[1])
-            assert(not app.db.collapsedQuestZones.Ashenvale and ui.rows[2].entry.questID==2)
+            assert(ui.zoneHeaders[2].zoneKey=='Tanaris')
+            currentZone = 'Ashenvale'
+            event('ZONE_CHANGED_NEW_AREA'); flush()
+            assert(ui.zoneHeaders[1].zoneKey=='Ashenvale' and app.db.collapsedQuestZones.Ashenvale)
+            ui.collapseZones.scripts.OnClick()
+            assert(#app.questListRows==2 and not ui.rows[1]:IsShown() and not ui.rows[2]:IsShown())
+            assert(ui.zoneHeaders[1]:IsShown() and ui.zoneHeaders[2]:IsShown())
+            ui.zoneHeaders[2].scripts.OnClick(ui.zoneHeaders[2])
+            assert(ui.rows[3].entry.questID==1 and ui.rows[3].attributes.macrotext1)
+            ui.collapseZones.scripts.OnClick()
+            assert(#app.questListRows==2)
+            ui.collapseZones.scripts.OnClick()
+            assert(ui.rows[2].entry.questID==2 and ui.rows[4].entry.questID==1)
             app:ToggleFilter()
-            assert(ui.zoneHeaders[1].zoneKey=='Westfall' and ui.rows[2].entry.questID==1)
+            assert(ui.zoneHeaders[1].zoneKey=='Tanaris' and ui.rows[2].entry.questID==1)
+        ''')
+
+    def test_quest_tracker_settings_persist_and_contrast_survives_transparency(self):
+        self.lua.execute('''
+            table.insert(quests, 1, {title='Tanaris',isHeader=true})
+            QuestTargetsDB={groupQuestZones=false, questHighContrast=true, transparencyMode=true}
+            boot()
+            local ui, app=NS.UI, NS.app
+            assert(not ui.collapseZones:IsShown() and not ui.zoneHeaders[1]:IsShown())
+            assert(ui.rows[1]:IsShown() and ui.rows[1].contrastBackground:IsShown())
+            assert(ui.chromeAlpha==0 and ui.rows[1].contrastBackground:GetAlpha()==0.91)
+            UIParent.mouseOver = false
+            ui.Settings(app)
+            assert(not ui.settings.groupQuestZonesToggle:GetChecked())
+            assert(ui.settings.questHighContrastToggle:GetChecked())
+            ui.settings.groupQuestZonesToggle.scripts.OnClick(); flush()
+            assert(ui.zoneHeaders[1]:IsShown() and ui.zoneHeaders[1].contrastBackground:IsShown())
+            ui.settings.questContrastControl.slider:SetValue(40); flush()
+            assert(ui.zoneHeaders[1].contrastBackground:GetAlpha()==0.4)
+            assert(ui.rows[2].contrastBackground:GetAlpha()==0.4)
+            ui.settings.transparencyToggle.scripts.OnClick()
+            assert(ui.chromeAlpha==1 and ui.zoneHeaders[1].contrastBackground:IsShown())
+            ui.settings.questHighContrastToggle.scripts.OnClick(); flush()
+            assert(not ui.zoneHeaders[1].contrastBackground:IsShown())
+            assert(not ui.rows[2].contrastBackground:IsShown())
+            event('ADDON_LOADED','QuestTargets'); app:Refresh()
+            assert(app.db.groupQuestZones and not app.db.questHighContrast and app.db.questContrastIntensity==40)
         ''')
 
     def test_shift_lock_controls_the_shared_bar_and_leaves_edit_mode_available(self):
@@ -119,7 +162,7 @@ class QuestTargetsTests(unittest.TestCase):
     def test_retail_uses_live_quest_objectives_without_classic_database(self):
         self.lua.execute('''
             WOW_PROJECT_MAINLINE=1; WOW_PROJECT_ID=1
-            StaticPopupDialogs={}; StaticPopup_Show=function() error('Retail popup') end
+            StaticPopupDialogs={}; StaticPopup_Show=function(key) assert(key=='NEXT_INTRO_INVITATION') end
             LibQuestieDB={RequireContract=function() error('Classic database used on Retail') end}
             boot()
             assert(not StaticPopupDialogs.QUESTTARGETS_MISSING_QUESTIEDB)
@@ -136,7 +179,7 @@ class QuestTargetsTests(unittest.TestCase):
     def test_retail_detection_works_without_project_constants(self):
         self.lua.execute('''
             GetBuildInfo=function() return '12.1.0','','',120100 end
-            StaticPopupDialogs={}; StaticPopup_Show=function() error('Retail popup') end
+            StaticPopupDialogs={}; StaticPopup_Show=function(key) assert(key=='NEXT_INTRO_INVITATION') end
             boot()
             assert(not StaticPopupDialogs.QUESTTARGETS_MISSING_QUESTIEDB)
             assert(NS.Database.status==NS.L('dbRetail'))
@@ -209,18 +252,17 @@ class QuestTargetsTests(unittest.TestCase):
             assert(not app.dirty and #app.questEntries==3)
         ''')
 
-    def test_quest_window_has_two_adjacent_footer_buttons(self):
+    def test_quest_window_has_two_icon_footer_buttons(self):
         self.lua.execute('''
             boot()
             local ui=NS.UI
             assert(ui.frame.height==354)
             assert(ui.refreshButton==nil)
-            assert(ui.settingsButton.width==117 and ui.feedbackButton.width==117)
-            assert(ui.settingsButton.point[1]=='BOTTOMLEFT')
-            assert(ui.settingsButton.point[2]==10 and ui.settingsButton.point[3]==8)
-            assert(ui.feedbackButton.point[1]=='BOTTOMRIGHT')
-            assert(ui.feedbackButton.point[2]==-28 and ui.feedbackButton.point[3]==8)
-            assert(ui.feedbackButton.text==NS.L('feedback'))
+            assert(ui.settingsButton.width==20 and not ui.feedbackButton)
+            assert(ui.settingsButton.point[1]=='LEFT' and ui.settingsButton.point[2]==ui.transparencyButton)
+            assert(ui.settingsButton.point[3]=='RIGHT' and ui.settingsButton.point[4]==8)
+            ui.settingsButton.scripts.OnEnter(ui.settingsButton)
+            assert(GameTooltip.text==NS.L('settings'))
         ''')
 
     def test_quest_buttons_have_native_pressed_state(self):
@@ -232,9 +274,9 @@ class QuestTargetsTests(unittest.TestCase):
                 assert(row.pushedIcon.width==20 and row.pushedIcon.height==20)
                 assert(not row.icon.allPoints and not row.pushedIcon.allPoints)
                 assert(row.pushedIcon.point[3]==-1)
-                assert(row.fontString==row.number)
-                assert(row.pushedTextOffset[1]==1 and row.pushedTextOffset[2]==-1)
-                assert(row.icon.atlas==row.pushedIcon.atlas)
+                assert(not row.fontString and not row.number)
+                assert(row.icon:GetTexture()==NS.UI.master:GetNormalTexture():GetTexture())
+                assert(row.pushedIcon:GetTexture()==NS.UI.master:GetPushedTexture():GetTexture())
                 assert(row.scripts.OnMouseDown==nil and row.scripts.OnMouseUp==nil)
             end
             local row=NS.UI.rows[1]
@@ -257,11 +299,12 @@ class QuestTargetsTests(unittest.TestCase):
             assert(ui.transparencyButton.normalTexture.texture:find('TransparencyEye',1,true))
             assert(ui.transparencyButton.pushedTexture.texture:find('TransparencyEye',1,true))
             assert(type(ui.frame.scripts.OnUpdate)=='function')
+            ui.frame.mouseOver = true
             ui.transparencyButton.scripts.OnClick()
             assert(app.db.transparencyMode and ui.settings.transparencyToggle:GetChecked())
             assert(ui.chromeAlpha == 0)
             assert(ui.frame.NineSlice:GetAlpha() == 0)
-            assert(ui.settingsButton:GetAlpha() == 0)
+            assert(ui.settingsButton:GetAlpha() == 1)
             assert(ui.transparencyButton:GetAlpha() == 1)
             assert(not ui.transparencyButton:GetNormalTexture().desaturated)
             assert(QuestTargetsTarget1:GetAlpha() == 1)
@@ -273,6 +316,7 @@ class QuestTargetsTests(unittest.TestCase):
             flush()
             assert(ui.transparencyButton:GetAlpha() == 1)
             ui.transparencyButton.mouseOver = false
+            ui.frame.mouseOver = false
             ui.transparencyButton.scripts.OnLeave(ui.transparencyButton)
             flush()
             assert(ui.transparencyButton:GetAlpha() == 0)
@@ -692,11 +736,11 @@ class QuestTargetsTests(unittest.TestCase):
             assert(QuestTargetsPatchNotes.scripts.OnUpdate==nil)
             QuestTargetsPatchNotes.close.scripts.OnClick()
             assert(not QuestTargetsPatchNotes:IsShown())
-            if QuestTargetsTutorial and QuestTargetsTutorial:IsShown() then
-                QuestTargetsTutorial.close.scripts.OnClick()
-            end
+            prepareBindingPopups()
             NS.UI.nativeIntro.data.buttonClick()
+            acceptBindingPopup()
             assert(QuestTargetsTutorial:IsShown())
+            QuestTargetsTutorial.primary.scripts.OnClick()
             QuestTargetsTutorial.close.scripts.OnClick()
             event('PLAYER_LOGIN'); event('ADDON_LOADED','Blizzard_Settings')
             assert(nativeRegistrations==1, 'Duplicate category registration')
@@ -740,7 +784,7 @@ class QuestTargetsTests(unittest.TestCase):
                 end
             end
             verifyPage(layout, {'general','language','showMinimap','patchNotes','introSettings','feedback',
-                'questWindowSection','showMenu','transparencyMode','windowSize','targetMarkers',
+                'questWindowSection','showMenu','transparencyMode','groupQuestZones','questHighContrast','questContrastIntensity','windowSize','targetMarkers',
                 'feedbackMaster','feedbackRestedXP','feedbackItemTree','feedbackRareScanner','feedbackFocus',
                 'window','feedbackQuestie','feedbackEllesmere','preferredRaidIcon','muteDeadTargetSound',
                 'hotkeys','masterDefault','focusHotkey','itemTreeBinding','rareScannerBinding'})
@@ -749,7 +793,7 @@ class QuestTargetsTests(unittest.TestCase):
                 'masterOrientation','buttonSize','masterSpacing','masterBackground','masterBorder','masterDividers',
                 'masterLocked','masterMove','integrationSection','showTooltips',
                 'questieTrackerButtons','questieTrackerOffset','ellesmereTrackerButtons','ellesmereTrackerOffset','flareUITrackerButtons'})
-            local feedbackMasterRow=layout.initializers[12]
+            local feedbackMasterRow=layout.initializers[15]
             local feedbackDescription=feedbackMasterRow.data.description
             assert(feedbackDescription:find('255',1,true))
             assert((feedbackDescription:find('Show Pings in Chat',1,true)~=nil)==supportsPing)
@@ -1521,21 +1565,22 @@ class QuestTargetsTests(unittest.TestCase):
             for index, info in ipairs(dropdownChoices) do assert(info.text==labels[index]) end
             dropdownChoices[5].func()
             assert(NS.app.db.language=='trTR' and not reloaded)
-            assert(NS.UI.frame.TitleContainer.TitleText.text==NS.L('title'))
+            assert(NS.UI.frame.TitleContainer.TitleText.text=='Next!')
             assert(NS.UI.settings.languageDropdown.selectedID==5)
             assert(NS.UI.settings.languageDropdown.text=='Türkçe')
             assert(NS.UI.settings.refreshButton == nil)
             assert(NS.UI.refreshButton == nil)
-            assert(NS.UI.feedbackButton.text==NS.L('feedback'))
+            assert(NS.UI.settings.feedbackButton:GetText()==NS.L('feedback'))
             assert(NS.UI.settings.feedbackControls[1].caption.text==NS.L('feedbackMaster'))
             assert(NS.UI.settings.hotkeysText.text==NS.L('hotkeys'))
             assert(not NS.UI.master.text)
             NS.app:Refresh()
-            assert(NS.UI.filter.text==NS.L('all'))
+            NS.UI.filter.scripts.OnEnter(NS.UI.filter)
+            assert(GameTooltip.text==NS.L('all'))
             dropdownChoices[1].func()
             assert(NS.app.db.language=='enUS' and not reloaded)
             assert(NS.UI.settings.feedbackControls[1].caption.text=='Master button')
-            assert(NS.UI.feedbackButton.text=='Feedback')
+            assert(NS.UI.settings.feedbackButton:GetText()=='Feedback')
             dropdownChoices[4].func()
             assert(NS.app.db.language=='frFR' and not NS.UI.master.text)
             assert(NS.UI.settings.languageDropdown.selectedID==4)
@@ -2630,7 +2675,8 @@ class QuestTargetsTests(unittest.TestCase):
             assert(names.Waldwolf and names['Junger Waldwolf'] and names['Alter Waldwolf'])
             assert(#NS.app.entries[1].refs==2)
             assert(NS.app.entries[1].refs[1].database)
-            assert(NS.UI.database.text=='QuestieDB · Classic')
+            assert(NS.Database.status=='QuestieDB · Classic')
+            assert(not NS.UI.database and not NS.UI.settingsButton.statusHint)
         ''')
 
     def test_database_union_with_new_observed_mob_preserves_alternatives(self):

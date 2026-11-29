@@ -9,14 +9,20 @@ class TutorialTests(unittest.TestCase):
     def test_empty_log_practice_uses_secure_self_target_and_restores_list(self):
         self.lua.execute("""
             quests = {}
+            prepareBindingPopups()
             boot()
+            assert(bindingPopup and bindingPopup.which == 'NEXT_INTRO_INVITATION')
+            assert(bindingPopup.text:find('Next!', 1, true))
+            assert(not QuestTargetsTutorial)
+            acceptBindingPopup()
             local intro = QuestTargetsTutorial
             assert(intro and intro:IsShown())
             assert(intro.title:IsShown() and intro.title:GetText() == 'Next! Intro')
             assert(intro.bubble:GetWidth() == 414 and intro.bubble:GetHeight() == 244)
             local mascotAnchor = intro.mrrml.point
             assert(mascotAnchor[2] == intro.bubble and mascotAnchor[3] == 'BOTTOMLEFT')
-            assert(intro.primary.point[2] == intro.bubble and intro.secondary.point[2] == intro.bubble)
+            assert(intro.primary.point[2] == intro.bubble and intro.primary.point[4] == 0)
+            assert(intro.primary:GetText() == 'Next!' and not intro.secondary:IsShown() and not intro.close:IsShown())
             intro.primary.scripts.OnClick()
             assert(not intro.title:IsShown())
             intro.primary.scripts.OnClick()
@@ -41,15 +47,41 @@ class TutorialTests(unittest.TestCase):
             assert(row.entry and row.entry.tutorial)
             selfTargeted = true
             row.scripts.PostClick(row, 'LeftButton', false)
+            assert(intro.text:GetText() == NS.L('tutorialMarkChoiceOnly'))
+            assert(intro.primary:GetText() == NS.L('feedbackRaidMarker') and not intro.secondary:IsShown())
+            assert(NS.UI.frame:IsShown() and row.entry.tutorial and not NS.app.db.targetFeedback.questList)
+            local playerMarker, markerReadable = 8, true
+            GetRaidTargetIndex=function(unit) if unit=='player' and markerReadable then return playerMarker end end
+            local secureFinish
+            RegisterStateDriver=function(frame) secureFinish=frame end
+            intro.primary.scripts.OnClick()
+            local macro = row:GetAttribute('macrotext1')
+            assert(row:GetAttribute('type1') == 'macro')
+            assert(macro:find('/target [nocombat] player', 1, true))
+            assert(macro:find('/tm [nocombat,exists,nodead] !8', 1, true))
+            playerMarker=8
+            row.scripts.PostClick(row, 'LeftButton', false)
+            assert(NS.app.db.targetFeedback.master == 2 and NS.app.db.targetFeedback.questList == 2)
             assert(intro.text:GetText() == NS.L('tutorialCelebrate'))
             assert(not intro.pointer:IsShown() and intro.pointer.target == nil)
             assert(NS.UI.frame:IsShown() and NS.app.db.hidden and row:GetAttribute('type1') == 'macro')
             assert(row:GetAttribute('unit') == nil and not row.entry)
             intro.primary.scripts.OnClick()
             assert(intro:IsShown() and intro.text:GetText() == NS.L('tutorialFarewell'))
-            assert(intro.primary:GetText() == 'Next!' and not intro.secondary:IsShown() and not intro.close:IsShown())
+            assert(secureFinish:IsShown() and secureFinish:GetText()=='Next!')
+            assert(not intro.primary:IsShown() and not intro.secondary:IsShown() and not intro.close:IsShown())
             assert(NS.UI.frame:IsShown() and not NS.app.db.hidden)
-            intro.primary.scripts.OnClick()
+            secureFinish.scripts.PreClick(secureFinish)
+            assert(secureFinish:GetAttribute('macrotext1')=='/tm [@player,nocombat] 0')
+            markerReadable=false
+            secureFinish.scripts.PreClick(secureFinish)
+            assert(secureFinish:GetAttribute('macrotext1')=='/tm [@player,nocombat] 0')
+            markerReadable=true
+            playerMarker=3
+            secureFinish.scripts.PreClick(secureFinish)
+            assert(not secureFinish:GetAttribute('macrotext1'), 'Do not remove a marker changed outside the tutorial')
+            secureFinish.scripts.PostClick(secureFinish)
+            assert(not secureFinish:IsShown())
             assert(not intro:IsShown() and QuestTargetsNewsDB.onboarding == 'done')
             assert(NS.UI.frame:IsShown() and not NS.app.db.hidden)
         """)
@@ -58,6 +90,8 @@ class TutorialTests(unittest.TestCase):
         self.lua.execute("""
             QuestTargetsDB = {masterHidden=false}
             ItemTree = {UI={}}
+            C_Ping={SendMacroPing=function() error('must use the secure macro') end}
+            prepareBindingPopups()
             boot()
             assert(not QuestTargetsTutorial)
             NS.UI.Settings(NS.app)
@@ -65,6 +99,8 @@ class TutorialTests(unittest.TestCase):
             assert(settings.introButton.parent == settings.pages[1].content)
             assert(settings.introButton.point[3] < settings.patchNotesButton.point[3])
             settings.introButton.scripts.OnClick()
+            assert(not QuestTargetsTutorial and not settings:IsShown())
+            acceptBindingPopup()
             local intro = QuestTargetsTutorial
             assert(intro:IsShown() and not settings:IsShown())
             intro.primary.scripts.OnClick()
@@ -88,9 +124,27 @@ class TutorialTests(unittest.TestCase):
             combat = false
             event('PLAYER_REGEN_ENABLED')
             assert(intro:IsShown() and NS.UI.rows[1].entry.tutorial)
-            UnitIsUnit = function(a, b) return a == 'target' and b == 'player' end
+            local selfTargeted = true
+            UnitIsUnit = function(a, b) return selfTargeted and a == 'target' and b == 'player' end
             local row = NS.UI.rows[1]
             row.scripts.PostClick(row, 'LeftButton', false)
+            assert(intro.text:GetText() == NS.L('tutorialMarkChoice'))
+            assert(intro.secondary:GetText() == NS.L('feedbackPing'))
+            intro.secondary.scripts.OnClick()
+            assert(intro.text:GetText():find(NS.L('tutorialMarkWithKey'), 1, true))
+            local master=NS.UI.master
+            local practiceMacro=row:GetAttribute('macrotext1')
+            assert(practiceMacro:find('/ping [@target,nocombat,exists,nodead]', 1, true))
+            selfTargeted = false
+            master.scripts.PreClick(master, 'LeftButton', false)
+            assert(master:GetAttribute('macrotext1') == practiceMacro)
+            master.scripts.PostClick(master, 'LeftButton', false)
+            assert(row.entry.tutorial and not NS.app.db.targetFeedback.master)
+            assert(master:GetAttribute('macrotext1') ~= practiceMacro)
+            selfTargeted = true
+            master.scripts.PreClick(master, 'LeftButton', false)
+            master.scripts.PostClick(master, 'LeftButton', false)
+            assert(NS.app.db.targetFeedback.master == 3 and NS.app.db.targetFeedback.questList == 3)
             assert(NS.UI.frame:IsShown() and (not row.entry or not row.entry.tutorial))
             intro.secondary.scripts.OnClick()
             assert(NS.app.db.hidden and not NS.UI.frame:IsShown())
@@ -103,4 +157,24 @@ class TutorialTests(unittest.TestCase):
             flush()
             assert(not NS.app.db.hotkeysOnly and NS.UI.master:GetAlpha() == 1)
             assert(NS.ItemTree.target.inBar)
+        """)
+
+    def test_native_intro_can_be_declined_and_reopened_by_slash_command(self):
+        self.lua.execute("""
+            prepareBindingPopups()
+            boot()
+            local welcome = bindingPopup
+            assert(welcome and welcome.shown and not QuestTargetsTutorial)
+            SlashCmdList.QUESTTARGETS('intro')
+            assert(bindingPopup == welcome)
+            StaticPopup_Hide(welcome.which)
+            assert(QuestTargetsNewsDB.onboarding == 'done' and not QuestTargetsTutorial)
+            SlashCmdList.QUESTTARGETS('intro')
+            assert(bindingPopup ~= welcome and bindingPopup.shown)
+            combat = true
+            acceptBindingPopup()
+            assert(not QuestTargetsTutorial)
+            combat = false
+            event('PLAYER_REGEN_ENABLED')
+            assert(QuestTargetsTutorial:IsShown() and QuestTargetsTutorial.text:GetText() == NS.L('tutorialWelcome'))
         """)

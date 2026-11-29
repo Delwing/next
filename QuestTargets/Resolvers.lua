@@ -7,26 +7,31 @@ function Resolvers.Register(name, resolve)
     Resolvers.providers[#Resolvers.providers + 1] = {name = name, resolve = resolve}
 end
 
--- Every provider returns { [liveObjectiveIndex] = { [npcName] = true } }.
--- Merge the sets so one quest button accepts every source, including sources
--- learned from visible nameplates by Core.BuildEntries.
-function Resolvers.Resolve(quest)
-    local result = {}
-    for _, provider in ipairs(Resolvers.providers) do
-        local ok, resolved = pcall(provider.resolve, quest, result)
-        if ok and type(resolved) == "table" then
-            for index, names in pairs(resolved) do
-                if type(index) == "number" and type(names) == "table" then
-                    local merged = result[index] or {}
-                    for name, valid in pairs(names) do
-                        if valid == true and Core.SafeName(name) == name then merged[name] = true end
-                    end
-                    result[index] = merged
-                end
+-- Both results use { [liveObjectiveIndex] = { [npcName] = true } }.
+-- The second result is display metadata for known spawn locations outside the current zone.
+local function merge(result, resolved)
+    if type(resolved) ~= "table" then return end
+    for index, names in pairs(resolved) do
+        if type(index) == "number" and type(names) == "table" then
+            local merged = result[index] or {}
+            for name, valid in pairs(names) do
+                if valid == true and Core.SafeName(name) == name then merged[name] = true end
             end
+            result[index] = merged
         end
     end
-    return result
+end
+
+function Resolvers.Resolve(quest)
+    local result, outsideZoneNames = {}, {}
+    for _, provider in ipairs(Resolvers.providers) do
+        local ok, resolved, outsideZone = pcall(provider.resolve, quest, result)
+        if ok then
+            merge(result, resolved)
+            merge(outsideZoneNames, outsideZone)
+        end
+    end
+    return result, outsideZoneNames
 end
 
 Resolvers.Register("QuestieDB direct", Database.Resolve)
@@ -56,7 +61,7 @@ local function conversionSources(quest, resolved)
     end
     if openCount ~= 1 or not openItem then return {} end
     local names = {}
-    local outsideZone = false
+    local outsideZone
     for _, sourceItem in ipairs(required) do
         if type(sourceItem) == "number" and sourceItem ~= objectiveItem then
             for _, npcID in ipairs(db.Item.Get(sourceItem, "npcDrops") or {}) do
@@ -64,8 +69,12 @@ local function conversionSources(quest, resolved)
                     local name = Core.SafeName(db.Npc.Get(npcID, "name"))
                     if name then
                         if NS.Proximity then NS.Proximity.Register(db, npcID, name) end
-                        if Database.InZone(db, npcID) then names[name] = true
-                        else outsideZone = true end
+                        if Database.InZone(db, npcID) then
+                            names[name] = true
+                        else
+                            outsideZone = outsideZone or {}
+                            outsideZone[name] = true
+                        end
                     end
                 end
             end
@@ -75,7 +84,7 @@ local function conversionSources(quest, resolved)
         Database.zoneBlocked[quest.id] = Database.zoneBlocked[quest.id] or {}
         Database.zoneBlocked[quest.id][openItem.index] = true
     end
-    return next(names) and {[openItem.index] = names} or {}
+    return next(names) and {[openItem.index] = names} or {}, outsideZone and {[openItem.index] = outsideZone}
 end
 
 Resolvers.Register("QuestieDB source items", conversionSources)

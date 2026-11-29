@@ -4,6 +4,24 @@ Spielerchronik ab der ersten belegten Veröffentlichung. Die neueste Version ste
 
 [English](docs/changelog/enUS.md) · [Español](docs/changelog/esES.md) · [Français](docs/changelog/frFR.md) · [Türkçe](docs/changelog/trTR.md) · [简体中文](docs/changelog/zhCN.md)
 
+## 1.8.6 – 30.11.2026
+
+### Questliste
+- **Nach Zone gruppieren** zeigt die aktuelle Zone zuerst. **−** klappt alle sichtbaren Zonen ein, **+** klappt sie wieder aus. Unter **Hoher Kontrast** stellst du die Deckkraft hinter Questtexten und Zonenüberschriften ein.
+- Die Questliste nutzt auf Forever die native Suche und Scrollleiste. Im Transparenzmodus bleiben Suche, Filter und Zonenschalter nach dem Überfahren noch zwei Sekunden sichtbar, genau wie das Auge. Questziele tragen das Kompasssymbol des Masterbuttons.
+- Die Questliste heißt **Next!**. Das Zahnrad sitzt neben dem Auge, und **Feedback** findest du in den Optionen.
+- Die **Questliste** zählt Mobs in der aktuellen Zone und bekannte Mobs außerhalb getrennt. Im Tooltip stehen die Namen der entfernten Mobs. Sind keine Mobs bekannt, erscheint ein roter Hinweis.
+
+### Einführung
+- **Next! Intro** beginnt beim ersten Start und über **/qt intro** mit einer kurzen Abfrage. Wähle **Ja, zeig’s mir**, um Mrrml zu treffen.
+
+- Nach Mrrmls Übungsquest kannst du einen **Raid-Marker** oder auf unterstützten Clients einen **Ping** an dir selbst ausprobieren. Deine Wahl gilt danach für den Masterbutton und die Questliste.
+
+- Mrrml räumt den Übungsmarker am Ende des Intros wieder auf.
+
+### Optionen
+- Neue und geänderte Einstellungen leuchten in WoW Forever mit **NEW** auf. Auch neben **Next** in der Addon-Liste erscheint der Hinweis, bis du die Änderungen gesehen hast.
+
 ## 1.8.5 – 28.11.2026
 
 ### Einführung

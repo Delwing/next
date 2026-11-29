@@ -111,7 +111,7 @@ function Database.Provider()
 end
 
 local function resolveQuest(db, quest)
-    local result = {}
+    local result, outsideZoneNames = {}, {}
     -- IDs may be reused or changed in Forever. A mismatching localized quest title
     -- is evidence against applying the Classic record to the running quest.
     if Core.Clean(db.Quest.Get(quest.id, "name")) ~= Core.Clean(quest.title) then return result end
@@ -177,23 +177,28 @@ local function resolveQuest(db, quest)
             end
             if matches == 1 then
                 local names = {}
-                local outsideZone = false
+                local outsideZone
                 for npcID in pairs(match.ids) do
                     local name = Core.SafeName(db.Npc.Get(npcID, "name"))
                     if name then
                         if NS.Proximity then NS.Proximity.Register(db, npcID, name) end
-                        if Database.InZone(db, npcID) then names[name] = true
-                        else outsideZone = true end
+                        if Database.InZone(db, npcID) then
+                            names[name] = true
+                        else
+                            outsideZone = outsideZone or {}
+                            outsideZone[name] = true
+                        end
                     end
                 end
                 if outsideZone and not next(names) then
                     Database.zoneBlocked[quest.id][objective.index] = true
                 end
+                outsideZoneNames[objective.index] = outsideZone
                 result[objective.index] = names
             end
         end
     end
-    return result
+    return result, outsideZoneNames
 end
 
 function Database.Resolve(quest)
@@ -202,9 +207,9 @@ function Database.Resolve(quest)
     if not db then return {} end
     -- A broken/new provider must not break the rest of the UI. Expose the failure
     -- instead of silently claiming that the database answered an empty query.
-    local ok, result = pcall(resolveQuest, db, quest)
+    local ok, result, outsideZoneNames = pcall(resolveQuest, db, quest)
     if not ok then Database.status = NS.L("dbRead"); return {} end
-    return result
+    return result, outsideZoneNames
 end
 
 function Database.ResolveTurnIns(quest)

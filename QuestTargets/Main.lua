@@ -3,6 +3,7 @@ local Core, UI, Scanner = NS.Core, NS.UI, NS.Scanner
 local app = {scrollOffset = 0, entries = {}, metadata = {unresolved = 0, objectives = 0}, dirty = true,
     zoneDirty = true}
 NS.app = app
+NS.DEFAULT_QUEST_CONTRAST_INTENSITY = 91
 
 local function message(text)
     print("|cffffd100" .. NS.L("title") .. ":|r " .. text)
@@ -221,6 +222,11 @@ events:SetScript("OnEvent", function(_, event, loadedName)
         if not app.ticker then app.ticker = C_Timer.NewTicker(1, function() app:Poll() end) end
         app.db.hidden = app.db.hidden ~= false
         app.db.transparencyMode = app.db.transparencyMode == true
+        app.db.groupQuestZones = app.db.groupQuestZones ~= false
+        app.db.questHighContrast = app.db.questHighContrast == true
+        local contrastIntensity = tonumber(app.db.questContrastIntensity)
+        app.db.questContrastIntensity = contrastIntensity and contrastIntensity == contrastIntensity
+            and math.floor(math.max(0, math.min(100, contrastIntensity))) or NS.DEFAULT_QUEST_CONTRAST_INTENSITY
         app.db.watchedOnly = app.db.watchedOnly == true
         app.db.masterHidden = app.db.masterHidden == true
         app.db.masterOrientation = app.db.masterOrientation == "vertical" and "vertical" or "horizontal"
