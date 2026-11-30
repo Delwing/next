@@ -2,6 +2,17 @@
 local _, NS = ...
 NS.PatchNotesData = {
     deDE = {
+        { version = "1.8.7", date = "30.11.2026", sections = {
+                { title = "Guidelime", items = {
+                    "**Neu: Guidelime-Integration auf WoW Forever.** Der Masterbutton und sein Hotkey durchsuchen jetzt auch Guidelimes aktive Quest-NPCs und Mobs. Aktiviere dazu die Zielbuttons in Guidelime. Die Integration findest du unter **Buttons & Leiste**.",
+                }},
+                { title = "RareScanner", items = {
+                    "**RareScanner auf Retail und Classic.** Der violette Zielbutton wird bei geladenem RareScanner jetzt auch auf Retail, Classic Era, Burning Crusade Classic und Mists of Pandaria Classic automatisch angeboten. Er sucht markierte Rares oder bekannte Rares in der Zone.",
+                }},
+                { title = "OneMoreQuest", items = {
+                    "**Neu: OneMoreQuest-Integration.** Auf WoW Forever erscheint bei passenden Quests ein Next!-Kompass im Tracker von OneMoreQuest ab 0.17.0. Linksklick visiert ein Questziel an, Rechtsklick setzt den Questfokus. Unter **Buttons & Leiste** kannst du die Integration ausschalten. Im Kampf werden die Buttons ausgeblendet.",
+                }},
+            }},
         { version = "1.8.6", date = "30.11.2026", sections = {
                 { title = "Questliste", items = {
                     "**Nach Zone gruppieren** zeigt die aktuelle Zone zuerst. **−** klappt alle sichtbaren Zonen ein, **+** klappt sie wieder aus. Unter **Hoher Kontrast** stellst du die Deckkraft hinter Questtexten und Zonenüberschriften ein.",
@@ -344,6 +355,17 @@ NS.PatchNotesData = {
             }},
     },
     enUS = {
+        { version = "1.8.7", date = "Nov 30, 2026", sections = {
+                { title = "Guidelime", items = {
+                    "**New: Guidelime support on WoW Forever!** The master button and its hotkey now also search Guidelime’s active quest NPCs and mobs. Enable target buttons in Guidelime. The integration is available under **Buttons & Bar**.",
+                }},
+                { title = "RareScanner", items = {
+                    "**RareScanner on Retail and Classic.** The purple targeting button is now available automatically when RareScanner loads on Retail, Classic Era, Burning Crusade Classic, and Mists of Pandaria Classic. It searches marked rares or known rares in the zone.",
+                }},
+                { title = "OneMoreQuest", items = {
+                    "**New: OneMoreQuest support!** On WoW Forever, Next! adds a compass beside eligible quests in OneMoreQuest 0.17.0 or later. Left-click to target or right-click to focus the quest. Turn it off under **Buttons & Bar**. The buttons hide in combat.",
+                }},
+            }},
         { version = "1.8.6", date = "Nov 30, 2026", sections = {
                 { title = "Quest tracker", items = {
                     "**Group by zone** puts your current zone first. Use **−** to collapse all visible zones and **+** to expand them. Under **High contrast**, adjust the opacity behind quest text and zone headings.",
@@ -686,6 +708,17 @@ NS.PatchNotesData = {
             }},
     },
     esES = {
+        { version = "1.8.7", date = "30 de noviembre de 2026", sections = {
+                { title = "Guidelime", items = {
+                    "**Nuevo: compatibilidad con Guidelime en WoW Forever.** El botón principal y su atajo también buscan los PNJ y enemigos activos de Guidelime. Activa los botones de objetivo en Guidelime. La integración está en **Botones y barra**.",
+                }},
+                { title = "RareScanner", items = {
+                    "**RareScanner en Retail y Classic.** El botón morado ahora está disponible automáticamente al cargar RareScanner en Retail, Classic Era, Burning Crusade Classic y Mists of Pandaria Classic. Busca objetivos raros marcados o conocidos en la zona.",
+                }},
+                { title = "OneMoreQuest", items = {
+                    "**Nuevo: integración con OneMoreQuest.** En WoW Forever, Next! añade una brújula junto a las misiones compatibles de OneMoreQuest 0.17.0 o posterior. Haz clic izquierdo para seleccionar un objetivo o derecho para enfocar la misión. Desactívala en **Botones y barra**. Los botones se ocultan en combate.",
+                }},
+            }},
         { version = "1.8.6", date = "30 de noviembre de 2026", sections = {
                 { title = "Lista de misiones", items = {
                     "**Agrupar por zona** muestra primero tu zona actual. Usa **−** para contraer todas las zonas visibles y **+** para expandirlas. En **Alto contraste**, ajusta la opacidad del fondo del texto de las misiones y de las zonas.",
@@ -1028,6 +1061,17 @@ NS.PatchNotesData = {
             }},
     },
     frFR = {
+        { version = "1.8.7", date = "30 novembre 2026", sections = {
+                { title = "Guidelime", items = {
+                    "**Nouveau : intégration Guidelime sur WoW Forever.** Le bouton principal et son raccourci recherchent aussi les PNJ et les créatures des étapes actives de Guidelime. Activez les boutons de ciblage dans Guidelime. L’intégration est disponible dans **Boutons et barre**.",
+                }},
+                { title = "RareScanner", items = {
+                    "**RareScanner sur Retail et Classic.** Le bouton violet devient automatiquement disponible quand RareScanner se charge sur Retail, Classic Era, Burning Crusade Classic et Mists of Pandaria Classic. Il recherche les créatures rares marquées ou connues dans la zone.",
+                }},
+                { title = "OneMoreQuest", items = {
+                    "**Nouveau : intégration OneMoreQuest.** Sur WoW Forever, Next! ajoute une boussole aux quêtes compatibles dans OneMoreQuest 0.17.0 ou ultérieur. Clique gauche pour cibler ou droit pour mettre la quête en surbrillance. Désactive l’intégration dans **Boutons et barre**. Les boutons sont masqués en combat.",
+                }},
+            }},
         { version = "1.8.6", date = "30 novembre 2026", sections = {
                 { title = "Suivi des quêtes", items = {
                     "**Grouper par zone** place la zone actuelle en premier. **−** replie les zones visibles et **+** les déplie. Sous **Contraste élevé**, règle l’opacité du fond des quêtes et des titres de zone.",
@@ -1370,6 +1414,17 @@ NS.PatchNotesData = {
             }},
     },
     trTR = {
+        { version = "1.8.7", date = "30 Kasım 2026", sections = {
+                { title = "Guidelime", items = {
+                    "**Yeni: WoW Forever’da Guidelime desteği.** Ana düğme ve kısayolu artık Guidelime’ın etkin adımlarındaki NPC’leri ve yaratıkları da arıyor. Guidelime’da hedef düğmelerini aç. Entegrasyon **Düğmeler ve çubuk** bölümünde bulunur.",
+                }},
+                { title = "RareScanner", items = {
+                    "**Retail ve Classic’te RareScanner.** RareScanner yüklendiğinde mor hedefleme düğmesi artık Retail, Classic Era, Burning Crusade Classic ve Mists of Pandaria Classic’te otomatik olarak kullanılabilir. İşaretli nadirleri veya bölgedeki bilinen nadirleri arar.",
+                }},
+                { title = "OneMoreQuest", items = {
+                    "**Yeni: OneMoreQuest desteği.** WoW Forever’da Next!, OneMoreQuest 0.17.0 ve üstünde uygun görevlerin yanına pusula ekler. Hedef için sol, göreve odaklanmak için sağ tıkla. Entegrasyonu **Düğmeler ve çubuk** bölümünde kapatabilirsin. Düğmeler savaşta gizlenir.",
+                }},
+            }},
         { version = "1.8.6", date = "30 Kasım 2026", sections = {
                 { title = "Görev takipçisi", items = {
                     "**Bölgeye göre grupla** bulunduğun bölgeyi en üste alır. **−** görünür bölgeleri daraltır, **+** genişletir. **Yüksek kontrast** altında görev metninin ve bölge başlıklarının arkasındaki alanların opaklığını ayarla.",
@@ -1712,6 +1767,17 @@ NS.PatchNotesData = {
             }},
     },
     zhCN = {
+        { version = "1.8.7", date = "2026年11月30日", sections = {
+                { title = "Guidelime", items = {
+                    "**新增 WoW Forever 的 Guidelime 支持。** 主按钮及其快捷键现在也会搜索 Guidelime 当前步骤中的任务 NPC 和怪物。请在 Guidelime 中启用目标按钮。集成选项位于**按钮与按钮栏**。",
+                }},
+                { title = "RareScanner", items = {
+                    "**正式服与经典怀旧服的 RareScanner 支持。** 在正式服、经典旧世、燃烧的远征怀旧服和熊猫人之谜怀旧服中，RareScanner 加载后会自动提供紫色目标按钮，用于搜索已标记的稀有怪或区域内已知的稀有怪。",
+                }},
+                { title = "OneMoreQuest", items = {
+                    "**新增 OneMoreQuest 支持。** 在 WoW Forever 中，Next! 会在 OneMoreQuest 0.17.0 或更新版本的任务追踪器里为符合条件的任务显示罗盘。左键选中目标，右键聚焦任务。可在**按钮与按钮栏**中关闭集成。战斗中按钮会隐藏。",
+                }},
+            }},
         { version = "1.8.6", date = "2026年11月30日", sections = {
                 { title = "任务追踪器", items = {
                     "**按区域分组**会优先显示当前区域。用 **−** 折叠所有可见区域，用 **+** 展开。在**高对比度**选项下可以调整任务文字和区域标题底板的不透明度。",

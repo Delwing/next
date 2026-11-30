@@ -77,14 +77,17 @@ local function addSpawnPoints(entry, name, id, mapID)
     for _, point in ipairs(spawnPoints(id, mapID) or {}) do addPoint(entry, name, point) end
 end
 
-local function sightingPoint(found)
-    if type(found) ~= "table" then return end
-    local x, y = tonumber(found.coordX), tonumber(found.coordY)
+local function rareMapPoint(mapID, x, y)
+    x, y = tonumber(x), tonumber(y)
     if not x or not y or (x == 0 and y == 0) then return end
     if x > 1 then x = x / 10000 end
     if y > 1 then y = y / 10000 end
-    if type(found.mapID) ~= "number" or found.mapID >= 100000 then return end
-    return NS.Proximity.MapPoint(found.mapID, x, y)
+    if type(mapID) ~= "number" or mapID >= 100000 then return end
+    return NS.Proximity.MapPoint(mapID, x, y)
+end
+
+local function sightingPoint(found)
+    if type(found) == "table" then return rareMapPoint(found.mapID, found.coordX, found.coordY) end
 end
 
 local function isForever()
@@ -93,7 +96,7 @@ local function isForever()
 end
 
 local function scannerDB()
-    if not isForever() or not LibStub then return end
+    if not LibStub then return end
     local ace = LibStub("AceAddon-3.0", true)
     local addon = ace and ace:GetAddon("RareScanner", true)
     return addon and addon.db
@@ -190,7 +193,8 @@ local function silverDragonEntry(zoneSearch)
 end
 
 local function observeMark(_, x, y, _, _, _, source, groupPin)
-    local poi = source and (groupPin and source or source.POI)
+    -- Grouped map pins pass the POI directly. Older overlay mixins omit the group flag.
+    local poi = source and (groupPin and source or source.POI or source)
     local db = scannerDB()
     local overlays = db and db.char and db.char.overlayActive
     local id = poi and poi.entityID
@@ -205,7 +209,7 @@ local function observeMark(_, x, y, _, _, _, source, groupPin)
     mark.name = mark.npc and (NS.Core.SafeName(poi.name) or mark.name) or nil
     if mark.npc and type(poi.mapID) == "number" and poi.mapID < 100000 then
         mark.mapID = poi.mapID
-        local point = (x ~= 0 or y ~= 0) and NS.Proximity.MapPoint(poi.mapID, x, y)
+        local point = rareMapPoint(mark.mapID, x, y)
         if point then mark.points[point.mapID .. ":" .. point.x .. ":" .. point.y] = point end
     end
 end
@@ -379,7 +383,9 @@ local function collectZoneRares(mapID, instanceID)
             end
         end
     end
-    for _, id in ipairs(instanceID and dungeonMaps[instanceID] or {}) do read(id) end
+    if not NS.Core.IsRetail() then
+        for _, id in ipairs(instanceID and dungeonMaps[instanceID] or {}) do read(id) end
+    end
     table.sort(entry.nameList)
     entry.name = entry.nameList[1]
     return entry

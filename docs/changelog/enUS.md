@@ -2,6 +2,17 @@
 
 Player-facing changes, newest version first. Historical installation notes apply to the version listed.
 
+## 1.8.7 – Nov 30, 2026
+
+### Guidelime
+- **New: Guidelime support on WoW Forever!** The master button and its hotkey now also search Guidelime’s active quest NPCs and mobs. Enable target buttons in Guidelime. The integration is available under **Buttons & Bar**.
+
+### RareScanner
+- **RareScanner on Retail and Classic.** The purple targeting button is now available automatically when RareScanner loads on Retail, Classic Era, Burning Crusade Classic, and Mists of Pandaria Classic. It searches marked rares or known rares in the zone.
+
+### OneMoreQuest
+- **New: OneMoreQuest support!** On WoW Forever, Next! adds a compass beside eligible quests in OneMoreQuest 0.17.0 or later. Left-click to target or right-click to focus the quest. Turn it off under **Buttons & Bar**. The buttons hide in combat.
+
 ## 1.8.6 – Nov 30, 2026
 
 ### Quest tracker

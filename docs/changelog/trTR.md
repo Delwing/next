@@ -2,6 +2,17 @@
 
 Oyuncuları ilgilendiren değişiklikler en yeni sürümden başlayarak sıralanır. Eski kurulum notları yalnızca belirtilen sürüm için geçerlidir.
 
+## 1.8.7 – 30 Kasım 2026
+
+### Guidelime
+- **Yeni: WoW Forever’da Guidelime desteği.** Ana düğme ve kısayolu artık Guidelime’ın etkin adımlarındaki NPC’leri ve yaratıkları da arıyor. Guidelime’da hedef düğmelerini aç. Entegrasyon **Düğmeler ve çubuk** bölümünde bulunur.
+
+### RareScanner
+- **Retail ve Classic’te RareScanner.** RareScanner yüklendiğinde mor hedefleme düğmesi artık Retail, Classic Era, Burning Crusade Classic ve Mists of Pandaria Classic’te otomatik olarak kullanılabilir. İşaretli nadirleri veya bölgedeki bilinen nadirleri arar.
+
+### OneMoreQuest
+- **Yeni: OneMoreQuest desteği.** WoW Forever’da Next!, OneMoreQuest 0.17.0 ve üstünde uygun görevlerin yanına pusula ekler. Hedef için sol, göreve odaklanmak için sağ tıkla. Entegrasyonu **Düğmeler ve çubuk** bölümünde kapatabilirsin. Düğmeler savaşta gizlenir.
+
 ## 1.8.6 – 30 Kasım 2026
 
 ### Görev takipçisi

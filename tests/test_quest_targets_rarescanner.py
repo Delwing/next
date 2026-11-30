@@ -3,6 +3,61 @@ import test_quest_targets as addon
 
 
 class RareScannerTests(unittest.TestCase):
+    def test_rarescanner_bar_supports_all_packaged_clients(self):
+        for interface in (11509, 16001, 20506, 50504, 120105):
+            with self.subTest(interface=interface):
+                addon.QuestTargetsTests.setUp(self)
+                self.lua.execute("""
+                    local interface = ...
+                    GetBuildInfo=function() return '', '', '', interface end
+                    RegisterStateDriver=function() end
+                    GetTime=function() return 0 end
+                    CreateVector2D=function(x,y) return {x=x,y=y} end
+                    C_Map={
+                        GetBestMapForUnit=function() return 20 end,
+                        GetWorldPosFromMapPos=function(_, point) return 1,point end,
+                    }
+                    DropdownButtonMixin={SetupMenu=function() end}
+                    RSWorldMapButtonMixin={SetupMenu=function(self)
+                        self.menuGenerator=function(_, root)
+                            root:CreateButton('NPCs'):CreateButton('Filter'):CreateCheckbox('Test Rare (123)')
+                        end
+                    end}
+                    boot()
+                    local app, integration=NS.app,NS.RareScanner
+                    assert(not integration.MarkingAvailable())
+                    local scanner={db={char={overlayActive={[123]={},[124]={}}},global={}}}
+                    local lib=LibStub
+                    LibStub=function(name,silent)
+                        if name=='AceAddon-3.0' then return {GetAddon=function(_,key)
+                            assert(key=='RareScanner')
+                            return scanner
+                        end} end
+                        return lib(name,silent)
+                    end
+                    RSOverlayMixin={OnAcquired=function() end}
+                    event('ADDON_LOADED','RareScanner'); flush()
+                    local button=assert(integration.markButton, 'Missing RareScanner button')
+                    assert(button:IsShown() and integration.ZoneAvailable())
+                    NS.UI.Settings(app)
+                    assert(NS.UI.settings.rareScannerToggle:GetChecked())
+                    assert(integration.SearchEntry(app).names['Test Rare'])
+                    assert(NS.UI.master.entry.names['Test Rare'])
+
+                    app.db.rareScannerZone=false
+                    RSOverlayMixin:OnAcquired(.25,.5,1,1,1,{
+                        POI={entityID=123,isNpc=true,name='Test Rare',mapID=20},
+                    })
+                    local grouped = {entityID=124,isNpc=true,name='Grouped Rare',mapID=20}
+                    local groupPin = (interface == 16001 or interface == 120105) and {} or nil
+                    RSOverlayMixin:OnAcquired(3000,5000,1,1,1,grouped,groupPin)
+                    button.scripts.PreClick(button,'LeftButton',false)
+                    local entry=assert(integration.SearchEntry(app))
+                    assert(entry.names['Test Rare'] and entry.names['Grouped Rare'])
+                    assert(entry.mapPoints['Grouped Rare'][1].x==.3)
+                    assert(button:GetAttribute('macrotext1'):find('Test Rare',1,true))
+                """, interface)
+
     def test_silverdragon_reuses_rare_button_and_yields_to_rarescanner(self):
         addon.QuestTargetsTests.setUp(self)
         self.lua.execute("""

@@ -2,6 +2,17 @@
 
 Changements pour les joueurs, de la version la plus récente à la plus ancienne. Les indications d’installation historiques s’appliquent à la version indiquée.
 
+## 1.8.7 – 30 novembre 2026
+
+### Guidelime
+- **Nouveau : intégration Guidelime sur WoW Forever.** Le bouton principal et son raccourci recherchent aussi les PNJ et les créatures des étapes actives de Guidelime. Activez les boutons de ciblage dans Guidelime. L’intégration est disponible dans **Boutons et barre**.
+
+### RareScanner
+- **RareScanner sur Retail et Classic.** Le bouton violet devient automatiquement disponible quand RareScanner se charge sur Retail, Classic Era, Burning Crusade Classic et Mists of Pandaria Classic. Il recherche les créatures rares marquées ou connues dans la zone.
+
+### OneMoreQuest
+- **Nouveau : intégration OneMoreQuest.** Sur WoW Forever, Next! ajoute une boussole aux quêtes compatibles dans OneMoreQuest 0.17.0 ou ultérieur. Clique gauche pour cibler ou droit pour mettre la quête en surbrillance. Désactive l’intégration dans **Boutons et barre**. Les boutons sont masqués en combat.
+
 ## 1.8.6 – 30 novembre 2026
 
 ### Suivi des quêtes

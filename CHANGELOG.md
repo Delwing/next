@@ -4,6 +4,17 @@ Spielerchronik ab der ersten belegten Veröffentlichung. Die neueste Version ste
 
 [English](docs/changelog/enUS.md) · [Español](docs/changelog/esES.md) · [Français](docs/changelog/frFR.md) · [Türkçe](docs/changelog/trTR.md) · [简体中文](docs/changelog/zhCN.md)
 
+## 1.8.7 – 30.11.2026
+
+### Guidelime
+- **Neu: Guidelime-Integration auf WoW Forever.** Der Masterbutton und sein Hotkey durchsuchen jetzt auch Guidelimes aktive Quest-NPCs und Mobs. Aktiviere dazu die Zielbuttons in Guidelime. Die Integration findest du unter **Buttons & Leiste**.
+
+### RareScanner
+- **RareScanner auf Retail und Classic.** Der violette Zielbutton wird bei geladenem RareScanner jetzt auch auf Retail, Classic Era, Burning Crusade Classic und Mists of Pandaria Classic automatisch angeboten. Er sucht markierte Rares oder bekannte Rares in der Zone.
+
+### OneMoreQuest
+- **Neu: OneMoreQuest-Integration.** Auf WoW Forever erscheint bei passenden Quests ein Next!-Kompass im Tracker von OneMoreQuest ab 0.17.0. Linksklick visiert ein Questziel an, Rechtsklick setzt den Questfokus. Unter **Buttons & Leiste** kannst du die Integration ausschalten. Im Kampf werden die Buttons ausgeblendet.
+
 ## 1.8.6 – 30.11.2026
 
 ### Questliste

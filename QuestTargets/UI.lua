@@ -301,6 +301,7 @@ function UI.ToggleFocus(app, entry)
     UI.RenderFocus(app)
     if NS.EllesmereTracker then NS.EllesmereTracker.UpdateFocusMarks(app) end
     NS.FlareUITracker.UpdateFocusMarks(app)
+    NS.OneMoreQuestTracker.UpdateFocusMarks(app)
     if NS.QuestieTracker and NS.QuestieTracker.UpdateFocusMarks then
         NS.QuestieTracker.UpdateFocusMarks(app)
     end
@@ -867,7 +868,7 @@ function UI.LayoutSettings(app)
     panel.pages, panel.tabs, panel.groups = {}, {}, {}
     local keys = {"general", "targetMarkers", "buttons", "hotkeys"}
     local feedbackSpace = #feedbackButtons * 32
-    local heights = {702, 308 + feedbackSpace, 1130, 310}
+    local heights = {702, 308 + feedbackSpace, 1162, 310}
     panel.body = CreateFrame("Frame", nil, panel, "BackdropTemplate")
     panel.body:SetPoint("TOPLEFT", 8, -78)
     panel.body:SetPoint("BOTTOMRIGHT", -8, 8)
@@ -915,8 +916,8 @@ function UI.LayoutSettings(app)
     local window = settingsBox(general, "window", -191, 267)
     local language = settingsBox(general, "language", -492, 102)
     local marking = settingsBox(markers, "targetMarkers", -32, 260 + feedbackSpace)
-    local toggles = settingsBox(master, "buttons", -32, 334)
-    local bar = settingsBox(master, "targetBar", -390, 715)
+    local toggles = settingsBox(master, "buttons", -32, 366)
+    local bar = settingsBox(master, "targetBar", -422, 715)
     local bindings = settingsBox(hotkeys, "hotkeys", -32, 271)
     panel.groups = {display, window, language, marking, toggles, bar, bindings}
     panel.displayText:Hide()
@@ -932,15 +933,16 @@ function UI.LayoutSettings(app)
     place(panel.ellesmereToggle, toggles, 18, -210)
     place(panel.ellesmereOffsetControl, toggles, 22, -240)
     place(panel.flareUIToggle, toggles, 18, -298)
+    place(panel.oneMoreQuestToggle, toggles, 18, -330)
     for i, control in ipairs({panel.masterToggle, panel.masterModulesToggle, panel.polestarToggle,
-        panel.followTheArrowToggle, panel.restedXPToggle, panel.itemTreeToggle, panel.rareScannerToggle,
+        panel.followTheArrowToggle, panel.guidelimeToggle, panel.restedXPToggle, panel.itemTreeToggle, panel.rareScannerToggle,
         panel.rareScannerZoneToggle}) do
-        place(control, bar, i >= 2 and i <= 4 and 38 or 18, -32 - (i-1)*30)
+        place(control, bar, i >= 2 and i <= 5 and 38 or 18, -32 - (i-1)*30)
     end
-    place(master.orientationLabel, bar, 22, -277)
-    place(master.orientationDropdown, bar, 176, -269)
-    place(master.spacingControl, bar, 22, -310)
-    master.spacingControl:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -22, -310)
+    place(master.orientationLabel, bar, 22, -307)
+    place(master.orientationDropdown, bar, 176, -299)
+    place(master.spacingControl, bar, 22, -340)
+    master.spacingControl:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -22, -340)
     place(master.backgroundToggle, bar, 18, -479)
     place(master.borderToggle, bar, 18, -509)
     place(master.dividersToggle, bar, 18, -539)
@@ -1152,11 +1154,13 @@ local function nativeSettings(app)
     local automaticOptions = {
         polestarIntegration = "polestarIntegration",
         followTheArrowIntegration = "followTheArrowIntegration",
+        guidelimeIntegration = "guidelimeIntegration",
         restedXPIntegration = "restedXPIntegration",
         showItemTreeButton = "itemTreeButton",
         questieTrackerButtons = "questieTrackerButtons",
         ellesmereTrackerButtons = "ellesmereTrackerButtons",
         flareUITrackerButtons = "flareUITrackerButtons",
+        oneMoreQuestTrackerButtons = "oneMoreQuestTrackerButtons",
         showRareScannerButton = "rareScannerButton",
     }
     UI.nativeHeaders = {}
@@ -1431,6 +1435,18 @@ local function nativeSettings(app)
         return not app.db.masterHidden and NS.RestedXP.FollowTheArrowAvailable()
     end)
 
+    local guidelimeToggle = checkboxSetting("guidelimeIntegration", not not NS.RestedXP.GuidelimeAvailable(),
+        function() return not not NS.RestedXP.GuidelimeAvailable() and app.db.guidelimeIntegration ~= false end,
+        function(value)
+            if InCombatLockdown() or not NS.RestedXP.GuidelimeAvailable() then return end
+            app.db.guidelimeIntegration = value
+            NS.RestedXP.Sync(app)
+            UI.UpdateStatus(app)
+        end, "guidelimeIntegrationTip")
+    child(guidelimeToggle, masterToggle, function()
+        return not app.db.masterHidden and NS.RestedXP.GuidelimeAvailable()
+    end)
+
     local restedXPToggle = checkboxSetting("restedXPIntegration", not not addonLoaded("RXPGuides"),
         function() return not not addonLoaded("RXPGuides") and app.db.restedXPIntegration ~= false end,
         function(value)
@@ -1528,6 +1544,16 @@ local function nativeSettings(app)
             NS.FlareUITracker.Sync(app)
         end, "flareUITrackerTip")
     flareUIToggle:AddModifyPredicate(NS.FlareUITracker.Available)
+
+    local oneMoreQuest = NS.OneMoreQuestTracker
+    local oneMoreQuestToggle = checkboxSetting("oneMoreQuestTrackerButtons", oneMoreQuest.Available(),
+        function() return oneMoreQuest.Available() and app.db.oneMoreQuestTrackerButtons ~= false end,
+        function(value)
+            if InCombatLockdown() or not oneMoreQuest.Available() then return end
+            app.db.oneMoreQuestTrackerButtons = value
+            oneMoreQuest.Sync(app)
+        end, "oneMoreQuestTrackerTip")
+    oneMoreQuestToggle:AddModifyPredicate(oneMoreQuest.Available)
 
     Settings.RegisterAddOnCategory(category)
     UI.nativeCategory = category
@@ -1712,6 +1738,19 @@ function UI.RegisterSettings(app)
             GameTooltip:Show()
         end)
         panel.flareUIToggle:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        panel.oneMoreQuestToggle = checkbox(panel, L("oneMoreQuestTrackerButtons"), function()
+            if InCombatLockdown() or not NS.OneMoreQuestTracker.Available() then return end
+            app.db.oneMoreQuestTrackerButtons = app.db.oneMoreQuestTrackerButtons == false
+            NS.OneMoreQuestTracker.Sync(app)
+            UI.UpdateSettings(app)
+        end)
+        panel.oneMoreQuestToggle:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L("oneMoreQuestTrackerButtons"))
+            GameTooltip:AddLine(L("oneMoreQuestTrackerTip"), 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        panel.oneMoreQuestToggle:SetScript("OnLeave", function() GameTooltip:Hide() end)
         panel.restedXPToggle = checkbox(panel, L("restedXPIntegration"), function()
             if InCombatLockdown() or not addonLoaded("RXPGuides") then return end
             app.db.restedXPIntegration = app.db.restedXPIntegration == false
@@ -1738,6 +1777,19 @@ function UI.RegisterSettings(app)
             GameTooltip:Show()
         end)
         panel.followTheArrowToggle:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        panel.guidelimeToggle = checkbox(panel, L("guidelimeIntegration"), function()
+            if InCombatLockdown() or not NS.RestedXP.GuidelimeAvailable() then return end
+            app.db.guidelimeIntegration = app.db.guidelimeIntegration == false
+            NS.RestedXP.Sync(app)
+            UI.UpdateStatus(app)
+            UI.UpdateSettings(app)
+        end)
+        panel.guidelimeToggle:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L("guidelimeIntegrationTip"), 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        panel.guidelimeToggle:SetScript("OnLeave", function() GameTooltip:Hide() end)
         panel.itemTreeToggle = checkbox(panel, L("showItemTreeButton"), function()
             if InCombatLockdown() or not addonLoaded("ItemTree") then return end
             app.db.itemTreeButton = app.db.itemTreeButton == false
@@ -1941,6 +1993,11 @@ function UI.UpdateSettings(app)
     UI.settings.flareUIToggle:SetChecked(not not flareUIAvailable and app.db.flareUITrackerButtons ~= false)
     local flareUIGray = flareUIAvailable and 1 or 0.5
     UI.settings.flareUIToggle.caption:SetTextColor(flareUIGray, flareUIGray, flareUIGray)
+    local oneMoreQuestAvailable = NS.OneMoreQuestTracker.Available()
+    UI.settings.oneMoreQuestToggle:SetEnabled(oneMoreQuestAvailable)
+    UI.settings.oneMoreQuestToggle:SetChecked(oneMoreQuestAvailable and app.db.oneMoreQuestTrackerButtons ~= false)
+    local oneMoreQuestGray = oneMoreQuestAvailable and 1 or 0.5
+    UI.settings.oneMoreQuestToggle.caption:SetTextColor(oneMoreQuestGray, oneMoreQuestGray, oneMoreQuestGray)
     local questieAvailable = addonLoaded("Questie")
     UI.settings.questieTrackerToggle:SetChecked(not not questieAvailable and app.db.questieTrackerButtons ~= false)
     UI.settings.questieTrackerToggle:SetEnabled(questieAvailable)
@@ -1966,6 +2023,12 @@ function UI.UpdateSettings(app)
     UI.settings.followTheArrowToggle:SetEnabled(followTheArrowEnabled)
     local followTheArrowGray = followTheArrowEnabled and 1 or 0.5
     UI.settings.followTheArrowToggle.caption:SetTextColor(followTheArrowGray, followTheArrowGray, followTheArrowGray)
+    local guidelimeAvailable = NS.RestedXP.GuidelimeAvailable()
+    UI.settings.guidelimeToggle:SetChecked(guidelimeAvailable and app.db.guidelimeIntegration ~= false)
+    local guidelimeEnabled = not app.db.masterHidden and guidelimeAvailable
+    UI.settings.guidelimeToggle:SetEnabled(guidelimeEnabled)
+    local guidelimeGray = guidelimeEnabled and 1 or 0.5
+    UI.settings.guidelimeToggle.caption:SetTextColor(guidelimeGray, guidelimeGray, guidelimeGray)
     local first, second = GetBindingKey(MASTER_BINDING)
     if not UI.settings.hotkey.listening then UI.settings.hotkey:SetText(bindingText(first)) end
     if not UI.settings.hotkey2.listening then UI.settings.hotkey2:SetText(bindingText(second)) end
@@ -2044,12 +2107,14 @@ function UI.ApplyLanguage(app)
         panel.minimapToggle.caption:SetText(L("showMinimap"))
         panel.ellesmereToggle.caption:SetText(L("ellesmereTrackerButtons"))
         panel.flareUIToggle.caption:SetText(L("flareUITrackerButtons"))
+        panel.oneMoreQuestToggle.caption:SetText(L("oneMoreQuestTrackerButtons"))
         panel.ellesmereOffsetControl.caption:SetText(L("ellesmereTrackerOffset"))
         panel.questieTrackerToggle.caption:SetText(L("questieTrackerButtons"))
         panel.questieOffsetControl.caption:SetText(L("questieTrackerOffset"))
         panel.restedXPToggle.caption:SetText(L("restedXPIntegration"))
         panel.polestarToggle.caption:SetText(L("polestarIntegration"))
         panel.followTheArrowToggle.caption:SetText(L("followTheArrowIntegration"))
+        panel.guidelimeToggle.caption:SetText(L("guidelimeIntegration"))
         panel.itemTreeToggle.caption:SetText(L("showItemTreeButton"))
         panel.rareScannerToggle.caption:SetText(L("showRareScannerButton"))
         panel.rareScannerZoneToggle.caption:SetText(L("rareScannerZone"))

@@ -157,6 +157,37 @@ function Integration.FollowTheArrowAvailable()
         and type(GetMacroIndexByName) == "function" and type(GetMacroBody) == "function"
 end
 
+function Integration.GuidelimeAvailable()
+    local interface = GetBuildInfo and select(4, GetBuildInfo())
+    local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    return type(interface) == "number" and interface >= 16000 and interface < 17000
+        and type(isLoaded) == "function" and isLoaded("Guidelime") == true
+end
+
+local function guidelimeNames(validNames)
+    if not Integration.GuidelimeAvailable() then return end
+    local guide = _G.GuidelimeDataChar
+    if not guide or not guide.currentGuide or guide.currentGuide == "" or not guide.showTargetButtons then return end
+    local names, friendly, ids, seen = {}, {}, {}, {}
+    -- Guidelime rebuilds these numbered buttons from its active steps. IsShown
+    -- excludes recycled slots and still works when the guide window is closed.
+    local index = 1
+    while true do
+        local button = _G["GuidelimeTargetButton" .. index]
+        if not button or not button:IsShown() then break end
+        local name = Core.SafeName(button.npc)
+        if name and not seen[name] then
+            names[#names + 1] = name
+            seen[name] = true
+            if not validNames[name] then friendly[name] = true end
+            local id = button.npcId
+            if type(id) == "number" and id > 0 then ids[name] = id end
+        end
+        index = index + 1
+    end
+    return names, friendly, ids
+end
+
 local function followTheArrowNames(validNames)
     if not Integration.FollowTheArrowAvailable() then return end
     local progress = FTACharDB and FTACharDB.progress
@@ -258,6 +289,13 @@ local function rankedEntry(app, base, rxpTargets, rareEntry, previous)
             if names then
                 if not db and not hasSources then entry.preferredName = names[1] end
                 add(names, friendly, {})
+            end
+        end
+        if app.db.guidelimeIntegration ~= false then
+            local names, friendly, ids = guidelimeNames(baseNames)
+            if names then
+                if not db and not hasSources then entry.preferredName = names[1] end
+                add(names, friendly, ids)
             end
         end
         local itemTree = NS.ItemTree.SearchEntry(app)

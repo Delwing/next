@@ -2,6 +2,17 @@
 
 Cambios para jugadores, empezando por la versión más reciente. Las indicaciones de instalación históricas se aplican a la versión indicada.
 
+## 1.8.7 – 30 de noviembre de 2026
+
+### Guidelime
+- **Nuevo: compatibilidad con Guidelime en WoW Forever.** El botón principal y su atajo también buscan los PNJ y enemigos activos de Guidelime. Activa los botones de objetivo en Guidelime. La integración está en **Botones y barra**.
+
+### RareScanner
+- **RareScanner en Retail y Classic.** El botón morado ahora está disponible automáticamente al cargar RareScanner en Retail, Classic Era, Burning Crusade Classic y Mists of Pandaria Classic. Busca objetivos raros marcados o conocidos en la zona.
+
+### OneMoreQuest
+- **Nuevo: integración con OneMoreQuest.** En WoW Forever, Next! añade una brújula junto a las misiones compatibles de OneMoreQuest 0.17.0 o posterior. Haz clic izquierdo para seleccionar un objetivo o derecho para enfocar la misión. Desactívala en **Botones y barra**. Los botones se ocultan en combate.
+
 ## 1.8.6 – 30 de noviembre de 2026
 
 ### Lista de misiones

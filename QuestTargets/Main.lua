@@ -23,7 +23,8 @@ local function showMissingDatabase()
     if Core.IsRetail() or LibQuestieDB or not StaticPopupDialogs or not StaticPopup_Show then return end
     local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
     if isLoaded and not isLoaded("RXPGuides")
-        and (isLoaded("Polestar") or NS.RestedXP.FollowTheArrowAvailable()) then return end
+        and (isLoaded("Polestar") or NS.RestedXP.FollowTheArrowAvailable()
+            or NS.RestedXP.GuidelimeAvailable()) then return end
     local key = "QUESTTARGETS_MISSING_QUESTIEDB"
     local interface = GetBuildInfo and select(4, GetBuildInfo())
     local forever = type(interface) == "number" and interface >= 16000 and interface < 17000
@@ -66,6 +67,7 @@ local function syncIntegrations(app, idle)
     NS.QuestieTracker.Sync(app, idle)
     NS.EllesmereTracker.Sync(app, idle)
     NS.FlareUITracker.Sync(app, idle)
+    NS.OneMoreQuestTracker.Sync(app, idle)
     NS.ItemTree.Sync(app)
     local rareEntry = NS.RareScanner.SyncMark(app)
     NS.RestedXP.Sync(app, rareEntry)
@@ -203,8 +205,8 @@ events:SetScript("OnEvent", function(_, event, loadedName)
             if app.loggedIn then UI.RegisterSettings(app) end
             if app.db and (loadedName == "QuestieDB" or loadedName == "SilverDragon" or loadedName == "RareScanner"
                 or loadedName == "Questie" or loadedName == "RXPGuides" or loadedName == "ItemTree"
-                or loadedName == "Polestar" or loadedName == "FollowTheArrow"
-                or loadedName == "EllesmereUIQuestTracker" or loadedName == "FlareUI") then
+                or loadedName == "Polestar" or loadedName == "FollowTheArrow" or loadedName == "Guidelime"
+                or loadedName == "EllesmereUIQuestTracker" or loadedName == "FlareUI" or loadedName == "OneMoreQuest") then
                 app:Schedule()
             end
             return
@@ -303,6 +305,7 @@ events:SetScript("OnEvent", function(_, event, loadedName)
             C_Timer.After(0, function() NS.ItemTree.SyncMacro(app) end)
         end
     elseif event == "PLAYER_REGEN_DISABLED" then
+        NS.OneMoreQuestTracker.Suspend()
         UI.CancelBindingAssignment()
         NS.Tutorial.OnCombat()
         UI.EndMasterMove(app, true)

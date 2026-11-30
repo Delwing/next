@@ -10,7 +10,7 @@ class QuestTargetsTests(unittest.TestCase):
     def setUp(self):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute((ROOT / 'tests/quest_targets_mock.lua').read_text(encoding='utf-8'))
-        for name in ('Core.lua', 'Locale.lua', 'PatchNotesData.lua', 'PatchNotes.lua', 'Database.lua', 'Proximity.lua', 'Resolvers.lua', 'Scanner.lua', 'SettingsNews.lua', 'UI.lua', 'Resize.lua', 'Master.lua', 'QuestieTracker.lua', 'EllesmereTracker.lua', 'FlareUITracker.lua', 'RestedXP.lua', 'ItemTree.lua', 'RareScanner.lua', 'Diagnostics.lua', 'Tutorial.lua', 'Main.lua'):
+        for name in ('Core.lua', 'Locale.lua', 'PatchNotesData.lua', 'PatchNotes.lua', 'Database.lua', 'Proximity.lua', 'Resolvers.lua', 'Scanner.lua', 'SettingsNews.lua', 'UI.lua', 'Resize.lua', 'Master.lua', 'QuestieTracker.lua', 'EllesmereTracker.lua', 'FlareUITracker.lua', 'OneMoreQuestTracker.lua', 'RestedXP.lua', 'ItemTree.lua', 'RareScanner.lua', 'Diagnostics.lua', 'Tutorial.lua', 'Main.lua'):
             self.lua.execute('assert(loadstring(...))("QuestTargets", NS)',
                              (ROOT / 'QuestTargets' / name).read_text(encoding='utf-8'))
 
@@ -788,11 +788,11 @@ class QuestTargetsTests(unittest.TestCase):
                 'feedbackMaster','feedbackRestedXP','feedbackItemTree','feedbackRareScanner','feedbackFocus',
                 'window','feedbackQuestie','feedbackEllesmere','preferredRaidIcon','muteDeadTargetSound',
                 'hotkeys','masterDefault','focusHotkey','itemTreeBinding','rareScannerBinding'})
-            verifyPage(buttonsLayout, {'barModulesSection','showMaster','masterAllModules','polestarIntegration','followTheArrowIntegration','restedXPIntegration',
+            verifyPage(buttonsLayout, {'barModulesSection','showMaster','masterAllModules','polestarIntegration','followTheArrowIntegration','guidelimeIntegration','restedXPIntegration',
                 'showItemTreeButton','showRareScannerButton','rareScannerZone','barAppearanceSection',
                 'masterOrientation','buttonSize','masterSpacing','masterBackground','masterBorder','masterDividers',
                 'masterLocked','masterMove','integrationSection','showTooltips',
-                'questieTrackerButtons','questieTrackerOffset','ellesmereTrackerButtons','ellesmereTrackerOffset','flareUITrackerButtons'})
+                'questieTrackerButtons','questieTrackerOffset','ellesmereTrackerButtons','ellesmereTrackerOffset','flareUITrackerButtons','oneMoreQuestTrackerButtons'})
             local feedbackMasterRow=layout.initializers[15]
             local feedbackDescription=feedbackMasterRow.data.description
             assert(feedbackDescription:find('255',1,true))
@@ -801,7 +801,7 @@ class QuestTargetsTests(unittest.TestCase):
             for _,item in ipairs(buttonsLayout.initializers) do
                 if item.data.setting then controls[item.data.setting.variable:gsub('^QUESTTARGETS_','')]=item end
             end
-            for child,parent in pairs({masterAllModules='showMaster',polestarIntegration='showMaster',followTheArrowIntegration='showMaster',rareScannerZone='showRareScannerButton',
+            for child,parent in pairs({masterAllModules='showMaster',polestarIntegration='showMaster',followTheArrowIntegration='showMaster',guidelimeIntegration='showMaster',rareScannerZone='showRareScannerButton',
                 questieTrackerOffset='questieTrackerButtons',ellesmereTrackerOffset='ellesmereTrackerButtons'}) do
                 assert(controls[child].parentInitializer==controls[parent] and controls[child].predicate, child)
             end
@@ -813,6 +813,7 @@ class QuestTargetsTests(unittest.TestCase):
             assert(NS.app.db.masterAllModules==true)
             assert(not controls.polestarIntegration.predicate())
             assert(not controls.followTheArrowIntegration.predicate())
+            assert(not controls.guidelimeIntegration.predicate())
             assert(not controls.rareScannerZone.predicate())
             assert(nativeSettings.QUESTTARGETS_showRareScannerButton.default==false)
             assert(not nativeSettings.QUESTTARGETS_showRareScannerButton.GetValue())
